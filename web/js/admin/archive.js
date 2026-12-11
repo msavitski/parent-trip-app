@@ -22,6 +22,35 @@ const CACHED = 'admin-archive-file';
 /** Where archive.enc goes: next to the trip file ("web/trip.enc" -> "web/archive.enc"). @param {string} tripPath */
 export const archivePath = (tripPath) => tripPath.replace(/[^/]*$/, 'archive.enc');
 
+/** @param {number} ms */
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** How many times the site is asked for archive.enc before the archive counts as unreadable. */
+const ATTEMPTS = 3;
+
+/**
+ * Ask the site for archive.enc: the file, or null when there is none (yet). A site that is busy (right after a
+ * deploy GitHub Pages sometimes answers 503 for a moment) or a connection that stumbles gets a few more tries;
+ * if the last one fails too, this throws.
+ * @returns {Promise<ArchiveFile | null>}
+ */
+async function fetchArchive() {
+  let failure = new Error('archive.enc: no answer');
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    if (attempt > 1) await pause(700 * (attempt - 1));
+    try {
+      // no-cache: the site lets a browser keep files for 10 minutes; ask whether it changed
+      const response = await fetch('archive.enc', { cache: 'no-cache' });
+      if (response.status === 404) return null;
+      if (response.ok) return await response.json();
+      failure = new Error(`archive.enc: ${response.status}`);
+    } catch (error) {
+      failure = error instanceof Error ? error : new Error(String(error));
+    }
+  }
+  throw failure;
+}
+
 /**
  * Read archive.enc (or the one just published, `pending`: the site may still serve an older one) and open it with
  * the archive key. Sets state.archive, state.archiveOriginal and state.archiveStatus; never throws.
@@ -35,13 +64,8 @@ export async function loadArchive(pending = null) {
   let file = pending;
   if (!file) {
     try {
-      // no-cache: the site lets a browser keep files for 10 minutes; ask whether it changed
-      const response = await fetch('archive.enc', { cache: 'no-cache' });
-      if (response.ok) {
-        file = await response.json();
-        await bigStore.set(CACHED, file);
-      } else if (response.status !== 404) throw new Error(`archive.enc: ${response.status}`);
-      else await bigStore.set(CACHED, null);
+      file = await fetchArchive();
+      await bigStore.set(CACHED, file); // null when there is none: then the saved copy is dropped too
     } catch {
       file = await bigStore.get(CACHED);
       if (!file) state.archiveStatus = 'offline';

@@ -263,7 +263,11 @@ function tripsSection() {
     status === 'ok'
       ? html`<p class="muted fold-note">${t('edit.tripsNote')}</p>
     <ul class="edit-list">${state.archive.map((a) => row(`trip:${a.id}`, a.payload.trip.days?.[0]?.date ?? '', a.name))}</ul>${addRow('trip:', t('edit.tripArchiveNew'))}`
-      : html`<p class="muted fold-note">${t(status === 'offline' ? 'edit.archiveOffline' : 'edit.archiveLocked')}</p>`;
+      : html`<p class="muted fold-note">${t(status === 'offline' ? 'edit.archiveOffline' : 'edit.archiveLocked')}</p>${
+          status === 'offline'
+            ? html`<button class="edit-add" type="button" data-action="archive-retry">${icon('refresh')}<span>${t('edit.archiveRetry')}</span></button>`
+            : ''
+        }`;
   return fold('trips', t('edit.trips'), body, { count: state.archive.length, list: true });
 }
 

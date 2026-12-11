@@ -4,11 +4,11 @@
  *
  * @import { SheetType, Tab } from '../../types/app'
  */
-import { archiveAndStartNew, deleteArchived, switchToArchived } from './admin/archive.js';
+import { archiveAndStartNew, deleteArchived, loadArchive, switchToArchived } from './admin/archive.js';
 import { discardDraft, readImage, saveDraft } from './admin/draft.js';
 import { applyForm, deleteFromDraft, pagesNote, parseEditArg, toggleHidden } from './admin/editor.js';
 import { pickResult, searchMap, useMapPlace } from './admin/map.js';
-import { publish } from './admin/publish.js';
+import { pendingArchive, publish } from './admin/publish.js';
 import {
   applyLanguage,
   goBack,
@@ -172,6 +172,13 @@ const ACTIONS = {
   'edit-hide'(_, arg) {
     toggleHidden(Number(arg));
     changed(false);
+  },
+
+  // the Trips section, when the archive could not be read: ask for it again
+  async 'archive-retry'(el) {
+    el.setAttribute('aria-busy', 'true');
+    await loadArchive(await pendingArchive());
+    render();
   },
 
   // the Trips section: put this trip away and start a new one, bring a past one back, delete a past one

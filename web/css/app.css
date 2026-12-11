@@ -1760,8 +1760,10 @@ a {
   text-align: left;
   cursor: pointer;
 }
-/* an empty list has no height: the heading's own line above is the divider, so the Add row has none of its own */
-.edit-list:empty + .edit-add {
+/* an empty list has no height: the heading's own line above is the divider, so the Add row has none of its own
+   (and the note's own bottom line is the divider of a row under a note) */
+.edit-list:empty + .edit-add,
+.fold-note + .edit-add {
   border-top: 0;
 }
 .edit-add:active {
