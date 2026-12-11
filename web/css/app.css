@@ -1983,13 +1983,10 @@ a {
   font: 700 1.25rem var(--f-mono);
 }
 
-/* A short screen (a phone turned sideways): the header and the tab bar stay pinned, so they get smaller instead of
-   leaving the page almost nothing. The title is one line, the trip's name above it goes, the tabs put their label
-   beside the icon. */
+/* A short screen: the header stays pinned, so it gets smaller instead of leaving the page almost nothing. The title
+   is one line and the trip's name above it goes. A phone turned sideways is short, and so is a phone with its keyboard
+   open (the page shrinks to what the keyboard leaves), so this must not assume anything about the width. */
 @media (max-height: 32rem) {
-  :root {
-    --tabbar: 3.25rem;
-  }
   .eyebrow {
     display: none;
   }
@@ -2009,18 +2006,6 @@ a {
     width: 2.5rem;
     height: 2.5rem;
   }
-  .tab {
-    flex-direction: row;
-    gap: 6px;
-    padding-block: 2px;
-  }
-  .tab .ic {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-  .tab-dot {
-    top: 4px;
-  }
   /* the login form is about 500px tall: tighter, so a small phone scrolls it less */
   .login {
     gap: 8px;
@@ -2033,5 +2018,24 @@ a {
   .login-badge .ic {
     width: 1.5rem;
     height: 1.5rem;
+  }
+}
+/* Short and wide (a phone turned sideways, not one with its keyboard open: that is narrow): the tab bar is a row too,
+   each label beside its icon. Six tabs (the admin's) need about 40rem for that, or the labels run into the icons. */
+@media (max-height: 32rem) and (min-width: 40rem) {
+  :root {
+    --tabbar: 3.25rem;
+  }
+  .tab {
+    flex-direction: row;
+    gap: 6px;
+    padding-block: 2px;
+  }
+  .tab .ic {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .tab-dot {
+    top: 4px;
   }
 }
