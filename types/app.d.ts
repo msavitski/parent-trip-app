@@ -61,12 +61,15 @@ export interface Opened {
 /** A screen inside the Edit tab (admin only). */
 export type EditView =
   | { view: 'day'; day: number }
-  /** event -1: a new event */
-  | { view: 'event'; day: number; event: number }
+  /** event -1: a new event. stash: what was typed in its form while a new ticket is made (EditView 'ticket', forEvent) */
+  | { view: 'event'; day: number; event: number; stash?: [string, string][] }
   /** id "": a new place */
-  | { view: 'place'; id: string }
-  /** id "": a new ticket. image: chosen but not saved yet */
-  | { view: 'ticket'; id: string; image?: TicketImage }
+  | { view: 'place'; id: string; forEvent?: boolean }
+  /**
+   * id "": a new ticket. image: chosen but not saved yet. forEvent: made from an event's form (the screen under this
+   * one): it is ticked there when saved. prefill: the date and time to start from (the event's).
+   */
+  | { view: 'ticket'; id: string; image?: TicketImage; forEvent?: boolean; prefill?: { date: string; time: string } }
   /** "trip", or a language code for that language's trip texts */
   | { view: 'json'; part: string }
   /** id "": archive this trip and start a new one; otherwise a trip from the archive */
@@ -164,7 +167,8 @@ export interface WeatherCache {
 }
 
 export type Tab = 'today' | 'days' | 'lists' | 'phrases' | 'help' | 'edit';
-export type SheetType = 'taxi' | 'tickets' | 'ticket' | 'money' | 'phrase' | 'map';
+export type SheetType =
+  'taxi' | 'tickets' | 'ticket' | 'money' | 'phrase' | 'map' | 'pick-icon' | 'pick-place' | 'pick-tickets';
 
 /** An open full-screen sheet. */
 export interface Sheet {

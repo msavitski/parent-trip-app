@@ -3,7 +3,7 @@
  * the trip's own strings inside trip.enc. No human-readable text is written in code:
  *
  *   t('today.dayXofY', { x: 2, y: 5 })        interface text with {placeholders}
- *   tr('d1.title') / tr(['meet.lobbyAt', { time: '09:45' }])   trip text from a TextRef
+ *   tr('d1.title') / tr(['when.dayTime', { day: 1, time: '09:45' }])   trip text from a TextRef
  *
  * Plurals: a `count` value picks key.one / key.few / key.many / key.other by the language's rules.
  * A missing word falls back to the trip's first language; if it is missing there too, the key itself

@@ -9,14 +9,14 @@
  * @import { EditView, Payload, TicketImage } from '../../../types/app'
  * @import { Day, Event, TextRef } from '../../../types/trip'
  */
-import { Html, html, icon } from '../html.js';
-import { cap, fmt, meta, t, tr } from '../i18n.js';
+import { Html, html, icon, mount } from '../html.js';
+import { fmt, meta, t, tr } from '../i18n.js';
 import { state } from '../state.js';
 import { addDays, isoDate, parseDate, ticketsOf, toMin } from '../trip.js';
-import { fold, pageHeader, screen } from '../ui/components.js';
-import { tripDates } from './archive.js';
+import { dateLeaf, fold, pageHeader, screen } from '../ui/components.js';
+import { fitTextareas } from '../util.js';
 import { dropUnusedImages, isDirty, languagesOf, setText, setTicketImage, textIn } from './draft.js';
-import { EVENT_ICONS, realDate } from './validate.js';
+import { realDate } from './validate.js';
 
 /** @returns {Payload} */
 function draft() {
@@ -36,83 +36,89 @@ const langName = (lang) => meta(lang, 'meta.name') || lang;
 const PLAIN_TYPING = new Html('autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"');
 
 /**
- * Whether a field has to be filled in, said on every field: a red "Required" or a quiet "Optional".
+ * Whether a field has to be filled in, after its label: a red "Required" or a quiet "Optional".
  * @param {boolean} required
  */
 const flag = (required) =>
   required
     ? html`<span class="flag flag--req">${t('edit.required')}</span>`
-    : html`<span class="flag flag--opt">${t('edit.optional')}</span>`;
+    : html`<span class="flag">${t('edit.optional')}</span>`;
+
+/** The language the event form shows (its title and note): the one the admin chose last, else the first. */
+let chosenLang = '';
+const formLang = () => (langs().includes(chosenLang) ? chosenLang : langs()[0]);
 
 /**
- * One text field, with an input per language. The first language is the one that must be filled.
- * @param {string} name
- * @param {string} labelKey
- * @param {TextRef | null | undefined} ref
- * @param {{ multiline?: boolean, required?: boolean }} [options]
+ * Choose which language the form's texts show. The other languages' boxes stay in the form (hidden, with what was
+ * typed in them), so Save still takes all of them.
+ * @param {string} lang
  */
-function textField(name, labelKey, ref, { multiline = false, required = false } = {}) {
-  const first = langs()[0];
-  return html`<fieldset class="field"><legend class="label">${t(labelKey)}${flag(required)}</legend>${langs().map(
-    (lang) => {
-      const id = `f-${name}-${lang}`;
-      const value = textIn(draft(), ref, lang);
-      const req = required && lang === first ? html` aria-required="true"` : '';
-      return html`<div class="lang-input"><label class="lang-tag" for="${id}" lang="${lang}">${langName(lang)}</label>${
-        multiline
-          ? html`<textarea id="${id}" name="${name}.${lang}" rows="3" lang="${lang}"${req}>${value}</textarea>`
-          : html`<input id="${id}" name="${name}.${lang}" lang="${lang}" value="${value}"${req} ${PLAIN_TYPING}>`
-      }</div>`;
-    },
-  )}</fieldset>`;
+export function setFormLang(lang) {
+  if (!langs().includes(lang)) return;
+  chosenLang = lang;
+  const form = document.getElementById('edit-form');
+  if (!form) return;
+  for (const box of form.querySelectorAll('.lang-input[data-lang]'))
+    if (box instanceof HTMLElement) box.hidden = box.dataset.lang !== lang;
+  for (const button of form.querySelectorAll('[data-action="form-lang"]'))
+    if (button instanceof HTMLElement) button.setAttribute('aria-pressed', String(button.dataset.arg === lang));
+  // each label belongs to the box that is shown
+  for (const label of form.querySelectorAll('label[data-for]'))
+    if (label instanceof HTMLLabelElement) label.htmlFor = `${label.dataset.for}-${lang}`;
+  fitTextareas(form);
 }
 
 /**
- * A plain (not translated) field.
- * @param {string} name
- * @param {string} labelKey
- * @param {string | number | null | undefined} value
- * @param {{ required?: boolean, attrs?: string, hint?: string, after?: Html }} [options]
- *   attrs: trusted attributes, e.g. 'type="time"'; hint: a line of help under the field; after: more under it
+ * The switch between the languages of the event's texts: one segment each, the shown one pressed. A language whose
+ * title is still empty has a dot (see markEmptyLangs), so a missing translation is seen without opening it. Not
+ * drawn for one language.
  */
-const plainField = (name, labelKey, value, { required = false, attrs = '', hint = '', after = new Html('') } = {}) =>
-  html`<div class="field"><label class="label" for="f-${name}">${t(labelKey)}${flag(required)}</label>
-    <input id="f-${name}" name="${name}" value="${value ?? ''}"${required ? html` aria-required="true"` : ''} ${PLAIN_TYPING} ${new Html(attrs)}>
-    ${hint ? html`<p class="field-hint">${hint}</p>` : ''}${after}</div>`;
+const langSwitch = () =>
+  langs().length < 2
+    ? ''
+    : html`<span class="lang-switch" role="group" aria-label="${t('edit.event.language')}" title="${t('edit.event.language')}">${icon('globe', 'ic lang-globe')}${langs().map(
+        (lang) =>
+          html`<button type="button" data-action="form-lang" data-arg="${lang}" lang="${lang}" title="${langName(lang)}" aria-pressed="${lang === formLang()}">${lang.toUpperCase()}</button>`,
+      )}</span>`;
 
 /**
- * A select of ids, with "None" first.
- * @param {string} name
- * @param {string} labelKey
- * @param {[string, string][]} options  [id, label]
- * @param {string | null | undefined} value
- * @param {{ noneKey?: string, hint?: string }} [extra]  what the empty choice says, and a line of help
+ * The line under a heading with the language switch, saying what it switches: "EN / RU: the language of the texts
+ * in this card". Not drawn for one language.
  */
-const selectField = (name, labelKey, options, value, { noneKey = 'edit.none', hint = '' } = {}) =>
-  html`<div class="field"><label class="label" for="f-${name}">${t(labelKey)}${flag(false)}</label>
-    ${hint ? html`<p class="field-hint">${hint}</p>` : ''}
-    <select id="f-${name}" name="${name}"><option value="">${t(noneKey)}</option>${options.map(
-      ([id, label]) => html`<option value="${id}"${id === value ? html` selected` : ''}>${label}</option>`,
-    )}</select></div>`;
+const langHint = () =>
+  langs().length < 2
+    ? ''
+    : html`<p class="lang-hint">${icon('globe', 'ic')}<span>${t('edit.langHint', {
+        langs: langs()
+          .map((l) => l.toUpperCase())
+          .join(' / '),
+      })}</span></p>`;
 
 /**
- * Checkboxes of ids: none, one or several can be ticked.
- * @param {string} name
- * @param {string} labelKey
- * @param {[string, string][]} options  [id, label]
- * @param {string[]} values
- * @param {string} hintKey  shown under the label
- * @param {string} emptyKey  shown instead when there are no options
+ * Whether the family sees the day, as on the list of days: the eye (shown) or the crossed-out eye (hidden), and what
+ * it means in words. A checkbox in it keeps the form's value (name="hidden", ticked: hidden).
+ * @param {boolean} hidden
  */
-const checksField = (name, labelKey, options, values, hintKey, emptyKey) =>
-  html`<fieldset class="field"><legend class="label">${t(labelKey)}${flag(false)}</legend>${
-    options.length
-      ? html`<p class="muted small">${t(hintKey)}</p>${options.map(
-          ([id, label]) =>
-            html`<label class="field-check"><input type="checkbox" name="${name}" value="${id}"${values.includes(id) ? html` checked` : ''}><span>${label}</span></label>`,
-        )}`
-      : html`<p class="muted small">${t(emptyKey)}</p>`
-  }</fieldset>`;
+const eyeToggle = (hidden) =>
+  html`<div class="field"><span class="label" aria-hidden="true">${t('edit.day.family')}</span>
+    <label class="eye eye-toggle"><input class="visually-hidden" type="checkbox" name="hidden" role="switch" aria-label="${t('edit.day.hideShort')}"${hidden ? html` checked` : ''}>${icon('eye', 'ic eye-on')}${icon('eyeOff', 'ic eye-off')}<span class="eye-on" aria-hidden="true">${t('edit.day.seen')}</span><span class="eye-off" aria-hidden="true">${t('edit.day.unseen')}</span></label></div>`;
+
+/**
+ * Mark the languages of the event form whose title is still empty (a dot on their segment of the switch). Called
+ * when the form is drawn and as the admin types.
+ */
+export function markEmptyLangs() {
+  const form = document.getElementById('edit-form');
+  if (!(form instanceof HTMLFormElement)) return;
+  for (const button of form.querySelectorAll('[data-action="form-lang"]')) {
+    if (!(button instanceof HTMLElement)) continue;
+    const lang = button.dataset.arg ?? '';
+    const box = form.elements.namedItem(`title.${lang}`);
+    const empty = box instanceof HTMLInputElement && !box.value.trim();
+    button.classList.toggle('is-empty', empty);
+    button.setAttribute('aria-label', empty ? t('edit.event.langEmpty', { lang: langName(lang) }) : langName(lang));
+  }
+}
 
 /**
  * A row in a list of things to edit.
@@ -145,15 +151,16 @@ const formError = () => html`<p class="form-err" id="form-err" role="alert" hidd
  * The pinned header of an Edit screen: Back, the title and Save (it belongs to the form further down) in one row,
  * and the error of a failed save under it, so none of them needs a scroll however long the form is.
  * @param {string} big
- * @param {string} [sub]
  * @param {string} [eyebrow]
  * @param {string} [saveKey]  the Save button's text
+ * @param {Html | string} [lead]  drawn in front of the title (an event's icon, a ticket's)
  */
-const editHeader = (big, sub, eyebrow, saveKey = 'edit.save') =>
-  pageHeader(big, sub, eyebrow, {
+const editHeader = (big, eyebrow, saveKey = 'edit.save', lead = '') =>
+  pageHeader(big, eyebrow, {
     back: t('edit.back'),
+    lead,
     // icon only, like Back: a text button squeezes the title into a narrow column on a small phone
-    action: html`<button class="btn btn--solid btn--round" type="submit" form="edit-form" aria-label="${t(saveKey)}" title="${t(saveKey)}">${icon('check')}</button>`,
+    action: html`<button class="btn btn--solid btn--round" type="submit" form="edit-form" aria-label="${t(saveKey)}" title="${t(saveKey)}">${icon('tick')}</button>`,
     after: formError(),
   });
 
@@ -172,17 +179,6 @@ const addRow = (arg, label) =>
  */
 const deleteButton = (arg, label) =>
   html`<button class="btn btn--quiet edit-del" type="button" data-action="edit-delete" data-arg="${arg}">${icon('trash')}<span>${label}</span></button>`;
-
-/**
- * An editor form; applyForm() in this module knows what to do with it. Save is in the pinned header (editHeader).
- * @param {string} formName
- * @param {Html} body
- * @param {{ id: string, title: string, open: boolean }} [folded]  a card that can be collapsed instead of a plain one
- */
-const form = (formName, body, folded) =>
-  folded
-    ? html`<form class="form" id="edit-form" data-form="${formName}" novalidate>${fold(folded.id, folded.title, body, { open: folded.open })}</form>`
-    : html`<form class="card form" id="edit-form" data-form="${formName}" novalidate>${body}</form>`;
 
 /** The latest Publish result. */
 function notice() {
@@ -214,11 +210,12 @@ function home() {
   const trip = draft().trip;
   const dirty = isDirty();
   return screen(
-    pageHeader(t('edit.title'), dirty ? t('edit.unpublished') : t('edit.allPublished'), undefined, {
+    pageHeader(t('edit.title'), undefined, {
       action: publishButtons(dirty),
     }),
     html`
-  ${notice()}${dirty && !state.notice && !state.pending ? html`<p class="note">${icon('info')}<span>${t('edit.unpublishedNote')}</span></p>` : ''}
+  ${dirty ? html`<p class="note note--warn" id="discard-note" role="status" hidden>${icon('info')}<span></span></p>` : ''}
+  ${notice()}${dirty && !state.notice && !state.pending ? html`<p class="note" id="unpublished-note">${icon('info')}<span>${t('edit.unpublishedNote')}</span></p>` : ''}
   ${fold(
     'days',
     t('edit.days'),
@@ -281,14 +278,14 @@ function tripView(id) {
   const entry = state.archive.find((a) => a.id === id);
   if (!id) {
     return screen(
-      pageHeader(t('edit.tripArchiveNew'), '', t('edit.trips'), back),
+      pageHeader(t('edit.tripArchiveNew'), t('edit.trips'), { ...back, lead: icon('suitcase') }),
       html`<section class="card info"><p>${t('edit.tripArchiveNote')}</p>
     <div class="actions"><button class="btn btn--solid" type="button" data-action="trip-archive">${icon('suitcase')}<span>${t('edit.tripArchiveButton')}</span></button></div></section>`,
     );
   }
   if (!entry) return home(); // it is gone (switched to, or deleted): the overview, until Back closes this screen
   return screen(
-    pageHeader(entry.name, tripDates(entry.payload), t('edit.trips'), back),
+    pageHeader(entry.name, t('edit.trips'), { ...back, lead: icon('suitcase') }),
     html`<section class="card info"><p>${t('edit.tripArchivedOn', { date: entry.archivedAt })}</p>
     <p class="muted">${t('edit.tripSwitchNote')}</p>
     <div class="actions"><button class="btn btn--solid" type="button" data-action="trip-switch" data-arg="${id}">${icon('suitcase')}<span>${t('edit.tripSwitch')}</span></button></div></section>
@@ -301,62 +298,70 @@ function tripView(id) {
 const sortedEvents = (day) => day.events.map((e, j) => ({ e, j })).sort((a, b) => toMin(a.e.time) - toMin(b.e.time));
 
 /**
- * Where the day's forecast is for: a place of its own (a day in another city), or empty for the trip's place.
- * Typed as latitude and longitude, or chosen on the map.
+ * The body of the day's Weather section: where its forecast is for, a place of its own (a day in another city) or
+ * empty for the trip's place. Typed as latitude and longitude side by side (the trip's place, grey, when empty), or
+ * chosen on the map.
  * @param {{ lat: number, lon: number } | null | undefined} own
  */
-function weatherField(own) {
+function weatherBody(own) {
   const main = draft().trip.weather;
   /** @param {string} name @param {string} labelKey @param {number | undefined} value @param {number | undefined} fallback */
   const coord = (name, labelKey, value, fallback) =>
-    html`<div class="lang-input"><label class="lang-tag" for="f-${name}">${t(labelKey)}</label>
+    html`<div class="field"><label class="label" for="f-${name}">${t(labelKey)}</label>
       <input id="f-${name}" name="${name}" inputmode="decimal" value="${value ?? ''}" placeholder="${fallback ?? ''}" ${PLAIN_TYPING}></div>`;
-  return html`<fieldset class="field"><legend class="label">${t('edit.day.weather')}${flag(false)}</legend>
-    <p class="field-hint">${t('edit.day.weatherHint')}</p>
-    <div class="coords">${coord('lat', 'edit.day.lat', own?.lat, main?.lat)}${coord('lon', 'edit.day.lon', own?.lon, main?.lon)}</div>
+  return html`<p class="field-hint">${t('edit.day.weatherHint')}</p>
+    <div class="ev-pair ev-pair--even">${coord('lat', 'edit.day.lat', own?.lat, main?.lat)}${coord('lon', 'edit.day.lon', own?.lon, main?.lon)}</div>
     <div class="actions"><button class="btn" type="button" data-action="map-open" data-arg="weather">${icon('pin')}<span>${t('edit.day.weatherMap')}</span></button>
-      <button class="btn btn--quiet" type="button" data-action="weather-clear"><span>${t('edit.day.weatherClear')}</span></button></div></fieldset>`;
+      <button class="btn btn--quiet" type="button" data-action="weather-clear"><span>${t('edit.day.weatherClear')}</span></button></div>`;
 }
 
 /**
- * A day's date the way the rest of the app writes it: "Tuesday 3 November". A date that is not a real one (the JSON
- * editor accepts any text) is shown as it is written: formatting it would throw, and the Edit tab is where it is fixed.
- * @param {string} iso
+ * A day, laid out like a ticket: sections that collapse (Day details with the language switch, Weather, Hotel), then
+ * its events and Delete. A new day has nothing but these fields, so its sections are their own (open until the admin
+ * closes them); an existing one is mostly opened to work on its events, and what the admin chose for its sections is
+ * kept for the next day.
+ * @param {number} index  -1 for a new day
  */
-const longDate = (iso) => (realDate(iso) ? cap(fmt.long.format(parseDate(iso))) : iso);
-
-/** @param {number} index  -1 for a new day */
 function dayView(index) {
   const days = draft().trip.days;
   const day = days[index];
   const isNew = !day;
   const date =
     day?.date ?? (days.length ? isoDate(addDays(parseDate(days[days.length - 1].date), 1)) : isoDate(new Date()));
+  const id = (/** @type {string} */ name) => (isNew ? `${name}-new` : name);
+  const hotels = Object.entries(draft().trip.places);
   return screen(
     editHeader(
       isNew ? t('edit.newDay') : tr(day.title),
-      longDate(date),
-      t('day.n', { n: isNew ? days.length + 1 : index + 1 }),
+      undefined,
+      undefined,
+      realDate(date) ? dateLeaf(parseDate(date)) : icon('calendar'),
     ),
     html`
-  ${form(
-    'day',
-    html`${plainField('date', 'edit.day.date', date, { required: true, attrs: 'type="date"' })}
-    ${textField('title', 'edit.day.title', day?.title, { required: true })}
-    ${textField('note', 'edit.day.note', day?.note, { multiline: true })}
-    ${weatherField(day?.weather)}
-    ${selectField(
-      'hotel',
-      'edit.day.hotel',
-      Object.entries(draft().trip.places).map(([id, p]) => /** @type {[string, string]} */ ([id, tr(p.name)])),
-      day?.hotel,
-      { noneKey: 'edit.day.hotelSame', hint: t('edit.day.hotelHint') },
+  <form class="form form--event" id="edit-form" data-form="day" novalidate>
+    ${fold(
+      id('day-details'),
+      t('edit.day.details'),
+      html`${langHint()}
+      <div class="day-when">
+        <div class="field"><label class="label" for="f-date">${t('edit.day.date')}${flag(true)}</label>${pickerBox('date', 'date', date, true)}</div>
+        ${eyeToggle(!!day?.hidden)}
+      </div>
+      ${switchedField('title', 'edit.day.title', day?.title, { required: true, big: true })}
+      ${switchedField('note', 'edit.day.note', day?.note, { multiline: true })}`,
+      { open: isNew, aside: langSwitch() },
     )}
-    <label class="field-check"><input type="checkbox" name="hidden"${day?.hidden ? html` checked` : ''}><span>${t('edit.day.hide')}</span></label>`,
-    // a new day has nothing but these fields, so its section is its own (always open until the admin closes it); an
-    // existing one is mostly opened to work on its events, and what the admin chose for it is kept for the next day
-    { id: isNew ? 'day-details-new' : 'day-details', title: t('edit.day.details'), open: isNew },
-  )}
+    ${fold(id('day-weather'), html`${t('edit.day.weather')}${flag(false)}`, weatherBody(day?.weather), { open: isNew })}
+    ${fold(
+      id('day-hotel'),
+      html`${t('edit.day.hotel')}${flag(false)}`,
+      html`<p class="field-hint">${t('edit.day.hotelHint')}</p>
+      <div class="field"><select id="f-hotel" name="hotel" aria-label="${t('edit.day.hotel')}"><option value="">${t('edit.day.hotelSame')}</option>${hotels.map(
+        ([pid, p]) => html`<option value="${pid}"${pid === day?.hotel ? html` selected` : ''}>${tr(p.name)}</option>`,
+      )}</select></div>`,
+      { open: isNew },
+    )}
+  </form>
   ${
     isNew
       ? ''
@@ -371,57 +376,195 @@ function dayView(index) {
   );
 }
 
-/** @param {number} dayIndex @param {number} index  -1 for a new event */
+/**
+ * The place row of the event form: a pin, the place's name and address; tapping it opens the list of places.
+ * @param {string} id  the chosen place, or ''
+ */
+const placeRowBody = (id) => {
+  const place = id ? draft().trip.places[id] : undefined;
+  return html`<span class="lr-tile">${icon('pin', 'ic')}</span><span class="lr-main">${
+    place
+      ? html`<b>${tr(place.name)}</b><small>${place.address}</small>`
+      : html`<b class="lr-none">${t('edit.event.placeNone')}</b>`
+  }</span>${icon('chev', 'ic chev')}`;
+};
+
+/**
+ * The tickets row: the ticked tickets as small tags (with their dates); tapping it opens the list of tickets.
+ * @param {string[]} ids
+ */
+const ticketsRowBody = (ids) => {
+  const all = draft().trip.tickets;
+  return html`<span class="lr-tile">${icon('ticket', 'ic')}</span><span class="lr-main">${
+    ids.length
+      ? html`<span class="lr-tags">${ids.map((id) => (all[id] ? html`<span class="lr-tag">${tr(all[id].title)}</span>` : ''))}</span>`
+      : html`<b class="lr-none">${t('edit.event.ticketsNone')}</b>`
+  }</span>${icon('chev', 'ic chev')}`;
+};
+
+/**
+ * The boxes of one translated text in a card with the language switch: one per language, only the one the switch
+ * shows visible (the others are in the form too, hidden, so Save takes all of them).
+ * @param {string} name
+ * @param {TextRef | null | undefined} ref
+ * @param {{ multiline?: boolean, required?: boolean, placeholderKey?: string }} [options]
+ */
+function switchedBoxes(name, ref, { multiline = false, required = false, placeholderKey = '' } = {}) {
+  const shown = formLang();
+  return langs().map((lang) => {
+    const id = `f-${name}-${lang}`;
+    const value = textIn(draft(), ref, lang);
+    const hidden = lang === shown ? '' : html` hidden`;
+    const placeholder = placeholderKey ? html` placeholder="${t(placeholderKey)}"` : '';
+    return multiline
+      ? html`<textarea id="${id}" name="${name}.${lang}" rows="3" lang="${lang}" data-lang="${lang}" class="lang-input"${placeholder}${hidden}>${value}</textarea>`
+      : html`<input id="${id}" name="${name}.${lang}" lang="${lang}" data-lang="${lang}" class="lang-input" value="${value}"${placeholder}${required && lang === langs()[0] ? html` aria-required="true"` : ''}${hidden} ${PLAIN_TYPING}>`;
+  });
+}
+
+/**
+ * A translated field in a card with the language switch: its label outside the box (it stays when the box is
+ * filled), then the boxes.
+ * @param {string} name
+ * @param {string} labelKey
+ * @param {TextRef | null | undefined} ref
+ * @param {{ multiline?: boolean, required?: boolean, placeholderKey?: string, big?: boolean }} [options]
+ */
+const switchedField = (name, labelKey, ref, options = {}) =>
+  html`<div class="field${options.big ? ' ev-title' : ''}"><label class="label" data-for="f-${name}" for="f-${name}-${formLang()}">${t(labelKey)}${flag(!!options.required)}</label>${switchedBoxes(name, ref, options)}</div>`;
+
+/**
+ * A card whose heading has the language switch at its other end ("EVENT DETAILS  [EN | RU]").
+ * @param {string} id @param {string} titleKey @param {Html} body
+ */
+const detailsCard = (id, titleKey, body) =>
+  html`<section class="card ev-card" aria-labelledby="${id}">
+    <div class="ev-card-head"><h2 class="label" id="${id}">${t(titleKey)}</h2>${langSwitch()}</div>${langHint()}${body}</section>`;
+
+/**
+ * The Event details card: the title and the note.
+ * @param {Partial<Event>} ev
+ */
+const eventDetails = (ev) =>
+  detailsCard(
+    'ev-details-h',
+    'edit.event.details',
+    html`${switchedField('title', 'edit.event.title', ev.title, { required: true, big: true, placeholderKey: 'edit.event.titlePlaceholder' })}
+    ${switchedField('note', 'edit.event.note', ev.note, { multiline: true, placeholderKey: 'edit.event.notePlaceholder' })}`,
+  );
+
+/**
+ * A date or a time in a box with its icon and a chevron; the whole box opens the phone's picker. An optional one has
+ * a Clear button (×) instead of the chevron once it is filled: a phone's picker can't always empty it.
+ * @param {string} name @param {'date' | 'time'} type @param {string | null | undefined} value @param {boolean} [required]
+ */
+const pickerBox = (name, type, value, required = false) =>
+  html`<div class="time-box${type === 'date' ? ' time-box--date' : ''}${value ? ' is-filled' : ''}">${icon(type === 'date' ? 'calendar' : 'clock', 'ic time-clock')}<input id="f-${name}" name="${name}" type="${type}" value="${value ?? ''}"${required ? html` aria-required="true"` : ''}>${
+    required
+      ? ''
+      : html`<button class="box-clear" type="button" data-action="clear-field" data-arg="f-${name}" aria-label="${t('edit.clearField')}" title="${t('edit.clearField')}">${icon('x', 'ic')}</button>`
+  }${icon('chevDown', 'ic time-chev')}</div>`;
+
+/**
+ * Show a date or time box's Clear button when it holds something (see pickerBox).
+ * @param {HTMLInputElement} input
+ */
+export function syncPickerBox(input) {
+  input.closest('.time-box')?.classList.toggle('is-filled', input.value !== '');
+}
+
+/**
+ * A small card of the form: a label (with its star or Optional) over one control.
+ * @param {string} forId  the control's id, or '' when it is not a box (the Type button)
+ * @param {string} labelKey @param {boolean} required @param {Html} control @param {string} [hint]
+ */
+const miniCard = (forId, labelKey, required, control, hint = '') =>
+  html`<div class="card ev-mini"><label class="label" for="${forId}">${t(labelKey)}${flag(required)}</label>${control}${hint ? html`<p class="field-hint">${hint}</p>` : ''}</div>`;
+
+/**
+ * The Type card's button: the icon on its tile, its name, and a chevron, so it reads as a choice to tap.
+ * @param {string} name
+ */
+const typeButtonBody = (name) =>
+  html`<span class="ev-type-tile">${icon(name, 'ic')}</span><span class="ev-type-name">${t('edit.icon.' + name)}</span>${icon('chevDown', 'ic ev-type-chev')}`;
+
+/**
+ * A card of the event form: its title inside ("PLACE  Optional"), then a row that opens a list.
+ * @param {string} id @param {string} labelKey @param {string} action @param {Html} body
+ */
+const selectorSection = (id, labelKey, action, body) =>
+  html`<section class="card ev-box"><h2 class="label" id="${id}-h">${t(labelKey)}${flag(false)}</h2>
+    <button class="link-row" id="${id}" type="button" data-action="${action}" aria-describedby="${id}-h">${body}</button></section>`;
+
+/**
+ * An event: Type and Time side by side, the Event details card (title and note, with the language switch), then the
+ * place and the tickets, each a section with a row that opens a list.
+ * @param {number} dayIndex @param {number} index  -1 for a new event
+ */
 function eventView(dayIndex, index) {
   const trip = draft().trip;
   const day = trip.days[dayIndex];
   /** @type {Partial<Event>} */
   const ev = day.events[index] ?? { time: '09:00', icon: 'landmark' };
-  const places = Object.entries(trip.places).map(([id, p]) => /** @type {[string, string]} */ ([id, tr(p.name)]));
-  const tickets = Object.entries(trip.tickets)
-    .reverse()
-    .map(([id, tk]) => /** @type {[string, string]} */ ([id, tr(tk.title)]));
+  const ticketIds = ticketsOf(ev);
+  const iconName = ev.icon ?? 'landmark';
   return screen(
     editHeader(
       index < 0 ? t('edit.newEvent') : tr(ev.title),
-      `${tr(day.title)} · ${longDate(day.date)}`,
       t('day.n', { n: dayIndex + 1 }),
+      undefined,
+      index < 0 ? icon('plus') : html`<span id="head-ev-icon">${icon(iconName)}</span>`,
     ),
     html`
-  ${form(
-    'event',
-    html`${plainField('time', 'edit.event.time', ev.time, { required: true, attrs: 'type="time"' })}
-    <fieldset class="field"><legend class="label">${t('edit.event.icon')}${flag(true)}</legend><div class="chips icons">${EVENT_ICONS.map(
-      (name) =>
-        html`<label class="chip choice"><input type="radio" name="icon" value="${name}"${name === ev.icon ? html` checked` : ''}>${icon(name)}<span>${t('edit.icon.' + name)}</span></label>`,
-    )}</div></fieldset>
-    ${textField('title', 'edit.event.title', ev.title, { required: true })}
-    ${textField('note', 'edit.event.note', ev.note, { multiline: true })}
-    ${textField('meet', 'edit.event.meet', ev.meet)}
-    ${selectField('place', 'edit.event.place', places, ev.place)}
-    ${checksField('ticket', 'edit.event.tickets', tickets, ticketsOf(ev), 'edit.event.ticketsHint', 'edit.event.noTickets')}
-    ${index < 0 ? '' : deleteButton(`event:${dayIndex}:${index}`, t('edit.deleteEvent'))}`,
-  )}`,
+  <form class="form form--event" id="edit-form" data-form="event" novalidate>
+    <input type="hidden" name="icon" value="${iconName}"><input type="hidden" name="place" value="${ev.place ?? ''}">
+    <div hidden>${Object.keys(trip.tickets).map((id) => html`<input type="checkbox" name="ticket" value="${id}"${ticketIds.includes(id) ? html` checked` : ''}>`)}</div>
+    <div class="ev-top">
+      <div class="card ev-mini"><span class="label" id="ev-icon-l">${t('edit.event.icon')}${flag(true)}</span>
+        <button class="ev-type" id="ev-icon" type="button" data-action="pick-icon" aria-describedby="ev-icon-l">${typeButtonBody(iconName)}</button></div>
+      ${miniCard('f-time', 'edit.event.time', true, pickerBox('time', 'time', ev.time, true))}
+    </div>
+    ${eventDetails(ev)}
+    ${selectorSection('ev-place', 'edit.event.placeShort', 'pick-place', placeRowBody(ev.place ?? ''))}
+    ${selectorSection('ev-tickets', 'edit.event.tickets', 'pick-tickets', ticketsRowBody(ticketIds))}
+    ${index < 0 ? '' : deleteButton(`event:${dayIndex}:${index}`, t('edit.deleteEvent'))}
+  </form>`,
   );
 }
 
-/** @param {string} id  "" for a new place */
+/**
+ * A place, laid out like a ticket: Place details (its name with the language switch, its local name, its phone), then
+ * Address (as written there, or chosen on the map), each a section that collapses.
+ * @param {string} id  "" for a new place
+ */
 function placeView(id) {
   const place = draft().trip.places[id];
+  /** @param {string} name @param {string} labelKey @param {string | null | undefined} value @param {boolean} required @param {string} [attrs] */
+  const plain = (name, labelKey, value, required, attrs = '') =>
+    html`<div class="field"><label class="label" for="f-${name}">${t(labelKey)}${flag(required)}</label>
+      <input id="f-${name}" name="${name}" value="${value ?? ''}"${required ? html` aria-required="true"` : ''} ${PLAIN_TYPING} ${new Html(attrs)}></div>`;
   return screen(
-    editHeader(place ? tr(place.name) : t('edit.newPlace'), place?.address ?? '', t('edit.places')),
+    editHeader(place ? tr(place.name) : t('edit.newPlace'), t('edit.places'), undefined, icon('car')),
     html`
-  ${form(
-    'place',
-    html`${textField('name', 'edit.place.name', place?.name, { required: true })}
-    ${plainField('localName', 'edit.place.localName', place?.localName)}
-    ${plainField('address', 'edit.place.address', place?.address, {
-      required: true,
-      hint: t('edit.place.addressHint'),
-      after: html`<button class="btn" type="button" data-action="map-open">${icon('pin')}<span>${t('edit.place.chooseMap')}</span></button>`,
-    })}
-    ${plainField('phone', 'edit.place.phone', place?.phone, { attrs: 'type="tel"' })}`,
-  )}`,
+  <form class="form form--event" id="edit-form" data-form="place" novalidate>
+    ${fold(
+      'place-details',
+      t('edit.place.details'),
+      html`${langHint()}
+      ${switchedField('name', 'edit.place.name', place?.name, { required: true, big: true })}
+      ${plain('localName', 'edit.place.localName', place?.localName, false)}
+      ${plain('phone', 'edit.place.phone', place?.phone, false, 'type="tel"')}`,
+      { open: true, aside: langSwitch() },
+    )}
+    ${fold(
+      'place-address',
+      html`${t('edit.place.address')}${flag(true)}`,
+      html`<p class="field-hint">${t('edit.place.addressHint')}</p>
+      <div class="field"><input id="f-address" name="address" value="${place?.address ?? ''}" aria-required="true" aria-label="${t('edit.place.address')}" ${PLAIN_TYPING}></div>
+      <button class="link-row" type="button" data-action="map-open"><span class="lr-tile">${icon('pin', 'ic')}</span><span class="lr-main"><b>${t('edit.place.chooseMap')}</b></span>${icon('chev', 'ic chev')}</button>`,
+      { open: true },
+    )}
+  </form>`,
   );
 }
 
@@ -435,28 +578,58 @@ const TICKET_FILES = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,ap
 export const pagesNote = (image) =>
   image?.pages && image.pages.kept < image.pages.total ? t('edit.ticket.pdfPages', image.pages) : '';
 
-/** @param {Extract<EditView, { view: 'ticket' }>} v  id "": a new ticket */
+/**
+ * A ticket, in three sections that collapse like the day's: Ticket details (its name and booking code, with the
+ * language switch), When (date and time side by side, then in words: all optional) and the image.
+ * A last day (a pass valid for days) is not asked here: one set in the JSON editor is kept as it is.
+ * @param {Extract<EditView, { view: 'ticket' }>} v  id "": a new ticket
+ */
 function ticketView(v) {
   const payload = draft();
   const ticket = payload.trip.tickets[v.id];
   const image = v.image?.dataUrl ?? (ticket?.image ? payload.images[ticket.image] : null);
   const note = pagesNote(v.image);
   // choosing a file updates the picture in place (actions.js), so the text typed so far stays
+  // a ticket made from an event's form starts from that event's day and time
+  const date = ticket ? ticket.date : v.prefill?.date;
+  const time = ticket ? ticket.time : v.prefill?.time;
   return screen(
-    editHeader(ticket ? tr(ticket.title) : t('edit.newTicket'), ticket ? tr(ticket.when) : '', t('edit.tickets')),
+    editHeader(ticket ? tr(ticket.title) : t('edit.newTicket'), t('edit.tickets'), undefined, icon('ticket')),
     html`
-  ${form(
-    'ticket',
-    html`${textField('title', 'edit.ticket.title', ticket?.title, { required: true })}
-    ${textField('when', 'edit.ticket.when', ticket?.when, { required: true })}
-    ${plainField('booking', 'edit.ticket.code', ticket?.code, { hint: t('edit.ticket.codeHint') })}
-    <div class="field"><span class="label">${t('edit.ticket.image')}${flag(false)}</span>
-      <img class="thumb" id="f-thumb" alt=""${image ? html` src="${image}"` : html` hidden`}>
+  <form class="form form--event" id="edit-form" data-form="ticket" novalidate>
+    ${fold(
+      'tk-details',
+      t('edit.ticket.details'),
+      html`${langHint()}
+      ${switchedField('title', 'edit.ticket.title', ticket?.title, { required: true, big: true, placeholderKey: 'edit.ticket.titlePlaceholder' })}
+      <div class="field"><label class="label" for="f-booking">${t('edit.ticket.code')}${flag(false)}</label>
+        <input id="f-booking" name="booking" value="${ticket?.code ?? ''}" placeholder="${t('edit.ticket.codePlaceholder')}" ${PLAIN_TYPING}>
+        <p class="field-hint">${t('edit.ticket.codeHint')}</p></div>`,
+      { open: true, aside: langSwitch() },
+    )}
+    ${fold(
+      'tk-when',
+      html`${t('edit.ticket.whenHead')}${flag(false)}`,
+      html`<p class="field-hint">${t('edit.ticket.whenNeed')}</p>
+      <div class="ev-pair">
+        <div class="field"><label class="label" for="f-date">${t('edit.ticket.date')}</label>${pickerBox('date', 'date', date)}</div>
+        <div class="field"><label class="label" for="f-time">${t('edit.ticket.time')}</label>${pickerBox('time', 'time', time)}</div>
+      </div>
+      ${switchedField('when', 'edit.ticket.when', ticket?.when, { placeholderKey: 'edit.ticket.whenPlaceholder' })}
+      <input type="hidden" name="until" value="${ticket?.until ?? ''}">`,
+      { open: true },
+    )}
+    ${fold(
+      'tk-image',
+      html`${t('edit.ticket.imageHead')}${flag(false)}`,
+      html`<img class="thumb" id="f-thumb" alt=""${image ? html` src="${image}"` : html` hidden`}>
       <p class="muted small" id="f-pages"${note ? '' : html` hidden`}>${note}</p>
-      <label class="btn" for="f-image">${icon('upload')}<span>${t('edit.ticket.replaceImage')}</span></label>
-      <input class="visually-hidden" id="f-image" type="file" accept="${TICKET_FILES}"></div>
-    ${ticket ? deleteButton(`ticket:${v.id}`, t('edit.deleteTicket')) : ''}`,
-  )}`,
+      <label class="link-row" for="f-image"><span class="lr-tile">${icon('upload', 'ic')}</span><span class="lr-main"><b data-file-label>${t('edit.ticket.replaceImage')}</b><small>${t('edit.ticket.image')}</small></span>${icon('chev', 'ic chev')}</label>
+      <input class="visually-hidden" id="f-image" type="file" accept="${TICKET_FILES}">`,
+      { open: true },
+    )}
+    ${ticket ? deleteButton(`ticket:${v.id}`, t('edit.deleteTicket')) : ''}
+  </form>`,
   );
 }
 
@@ -466,12 +639,67 @@ function jsonView(part) {
   const value = part === 'trip' ? payload.trip : (payload.locales[part] ?? {});
   const title = part === 'trip' ? t('edit.json.trip') : t('edit.json.texts', { lang: langName(part) });
   return screen(
-    editHeader(title, '', t('edit.more'), 'edit.json.apply'),
+    editHeader(title, t('edit.more'), 'edit.json.apply', icon('code')),
     html`
   <p class="muted">${t('edit.json.note')}</p>
   <form class="card form" id="edit-form" data-form="json" novalidate>
     <textarea class="json" id="f-json" name="json" spellcheck="false" autocapitalize="none" autocomplete="off">${JSON.stringify(value, null, 2)}</textarea></form>`,
   );
+}
+
+/**
+ * Put back what was typed in an event's form before a new ticket was made from it. Its screen is drawn again from
+ * the draft, which doesn't have the typed text yet, so the form's fields get their values from the stash (the
+ * ticket made meanwhile is in it, ticked). Called after every drawing of the Edit tab.
+ */
+export function restoreForm() {
+  const here = state.edit[state.edit.length - 1];
+  const form = document.getElementById('edit-form');
+  if (here?.view !== 'event' || !here.stash || !(form instanceof HTMLFormElement)) return;
+  /** @type {Map<string, string[]>} */
+  const typedBefore = new Map();
+  for (const [name, text] of here.stash) typedBefore.set(name, [...(typedBefore.get(name) ?? []), text]);
+  delete here.stash;
+  for (const el of form.elements) {
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement))
+      continue;
+    if (!el.name) continue;
+    const saved = typedBefore.get(el.name) ?? [];
+    if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio'))
+      el.checked = saved.includes(el.value);
+    else if (typedBefore.has(el.name)) el.value = saved[saved.length - 1];
+  }
+  fitTextareas(form);
+}
+
+/**
+ * Make the event form's tile and two rows show what the form holds now: the icon's drawing, the chosen place, the
+ * ticked tickets. They are picked in sheets (admin/pickers.js) that change the form's hidden fields, so this is
+ * called after the Edit tab is drawn and whenever a sheet made a choice.
+ */
+export function refreshEvent() {
+  markEmptyLangs(); // the event's and the ticket's language switch
+  const form = document.getElementById('edit-form');
+  if (!(form instanceof HTMLFormElement) || form.dataset.form !== 'event') return;
+  const field = (/** @type {string} */ name) => {
+    const el = form.elements.namedItem(name);
+    return el instanceof HTMLInputElement ? el.value : '';
+  };
+  const tile = document.getElementById('ev-icon');
+  if (tile) {
+    mount(tile, typeButtonBody(field('icon') || 'landmark'));
+    const head = document.getElementById('head-ev-icon');
+    if (head) mount(head, icon(field('icon') || 'landmark'));
+  }
+  const place = document.getElementById('ev-place');
+  if (place) mount(place, placeRowBody(field('place')));
+  const tickets = document.getElementById('ev-tickets');
+  if (tickets) {
+    const ids = [...form.querySelectorAll('input[name="ticket"]:checked')].map(
+      (box) => /** @type {HTMLInputElement} */ (box).value,
+    );
+    mount(tickets, ticketsRowBody(ids));
+  }
 }
 
 /** The Edit tab: the innermost open editor screen, or the overview. */
@@ -522,9 +750,9 @@ const typed = (data, name) => Object.fromEntries(langs().map((l) => [l, String(d
 /** @param {FormData} data @param {string} name */
 const value = (data, name) => String(data.get(name) ?? '').trim();
 
-/** @param {Event} ev @param {string} field @param {TextRef | null} ref */
-function setOptional(ev, field, ref) {
-  const target = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (ev));
+/** @param {object} item  an event or a ticket @param {string} field @param {TextRef | null} ref */
+function setOptional(item, field, ref) {
+  const target = /** @type {Record<string, unknown>} */ (item);
   if (ref == null) delete target[field];
   else target[field] = ref;
 }
@@ -617,7 +845,6 @@ export function applyForm(formEl) {
     ev.icon = /** @type {Event['icon']} */ (value(data, 'icon') || ev.icon);
     ev.title = /** @type {TextRef} */ (setText(payload, ev.title || null, typed(data, 'title')));
     setOptional(ev, 'note', setText(payload, ev.note, typed(data, 'note')));
-    setOptional(ev, 'meet', setText(payload, ev.meet, typed(data, 'meet')));
     const place = value(data, 'place');
     // one ticket stays a plain id (as before), several become a list
     const tickets = data.getAll('ticket').map(String);
@@ -647,23 +874,41 @@ export function applyForm(formEl) {
     if (phone) place.phone = phone;
     else delete place.phone;
     trip.places[id] = place;
+    // made from an event's form: choose it there (the screen under this one), whatever else was typed stays
+    const parent = state.edit[state.edit.length - 2];
+    if (!v.id && v.forEvent && parent?.view === 'event') parent.stash = [...(parent.stash ?? []), ['place', id]];
     return null;
   }
 
   if (v?.view === 'ticket') {
-    for (const name of ['title', 'when']) {
-      const missing = needText(name);
-      if (missing) return missing;
-    }
+    const missing = needText('title');
+    if (missing) return missing;
+    // when it is for: a date, a time, words, any of them or none, with no conditions between them (the pickers only
+    // give real dates and times); a last day set in the JSON editor is kept as it is
+    const date = value(data, 'date');
+    const time = value(data, 'time');
+    const until = value(data, 'until');
+    const words = typed(data, 'when');
     // the code is optional: a ticket can be just a picture or a PDF (the model keeps it as an empty text)
     const code = value(data, 'booking');
     const id = v.id || newId('t', trip.tickets);
-    const ticket = trip.tickets[id] ?? { title: '', when: '', code };
+    const ticket = trip.tickets[id] ?? { title: '', code };
     ticket.title = /** @type {TextRef} */ (setText(payload, ticket.title || null, typed(data, 'title')));
-    ticket.when = /** @type {TextRef} */ (setText(payload, ticket.when || null, typed(data, 'when')));
+    setOptional(ticket, 'when', setText(payload, ticket.when || null, words));
+    for (const [field, text] of /** @type {const} */ ([
+      ['date', date],
+      ['time', time],
+      ['until', until],
+    ])) {
+      if (text) ticket[field] = text;
+      else delete ticket[field];
+    }
     ticket.code = code;
     trip.tickets[id] = ticket;
     if (v.image) setTicketImage(payload, id, v.image);
+    // made from an event's form: tick it there (the screen under this one), whatever else was typed stays
+    const parent = state.edit[state.edit.length - 2];
+    if (!v.id && v.forEvent && parent?.view === 'event') parent.stash = [...(parent.stash ?? []), ['ticket', id]];
     return null;
   }
   return null;

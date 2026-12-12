@@ -6,7 +6,17 @@
  */
 import { archiveAndStartNew, deleteArchived, loadArchive, switchToArchived } from './admin/archive.js';
 import { discardDraft, readImage, saveDraft } from './admin/draft.js';
-import { applyForm, deleteFromDraft, pagesNote, parseEditArg, toggleHidden } from './admin/editor.js';
+import {
+  applyForm,
+  deleteFromDraft,
+  markEmptyLangs,
+  pagesNote,
+  parseEditArg,
+  refreshEvent,
+  setFormLang,
+  syncPickerBox,
+  toggleHidden,
+} from './admin/editor.js';
 import { pickResult, searchMap, useMapPlace } from './admin/map.js';
 import { pendingArchive, publish } from './admin/publish.js';
 import {
@@ -14,6 +24,7 @@ import {
   goBack,
   openDay,
   openEdit,
+  openEditFromSheet,
   openSheet,
   refreshWeather,
   render,
@@ -174,6 +185,48 @@ const ACTIONS = {
     changed(false);
   },
 
+  // an event form's New ticket: what is typed in the form is kept, the ticket is made on its own screen (starting
+  // from the event's day and time), and Save or Back return to the form, with the new ticket ticked
+  'event-new-ticket'() {
+    const here = stashEventForm();
+    if (!here) return;
+    const date = state.draft?.trip.days[here.day]?.date ?? '';
+    openEditFromSheet({ view: 'ticket', id: '', forEvent: true, prefill: { date, time: here.time } });
+  },
+  // the same for a place made from the event's form (the places sheet's New place)
+  'event-new-place'() {
+    if (stashEventForm()) openEditFromSheet({ view: 'place', id: '', forEvent: true });
+  },
+
+  // the event form's icon, place and tickets are chosen in sheets; a choice goes into the form's hidden fields
+  'pick-icon': () => openSheet('pick-icon'),
+  'pick-place': () => openSheet('pick-place'),
+  'pick-tickets': () => openSheet('pick-tickets'),
+  // one icon, one place: the tap is the choice, and goes back to the form; the tickets (several) have Save
+  'pick-icon-set'(el) {
+    markPick(el);
+    applyPicks();
+    goBack();
+  },
+  'pick-place-set'(el) {
+    markPick(el);
+    applyPicks();
+    goBack();
+  },
+  'pick-save'() {
+    applyPicks();
+    goBack();
+  },
+  // empty an optional date or time (a phone's picker can't always)
+  'clear-field'(_, arg) {
+    const input = document.getElementById(arg);
+    if (!(input instanceof HTMLInputElement)) return;
+    input.value = '';
+    syncPickerBox(input);
+  },
+  // which language the event form's title and note show
+  'form-lang': (_, arg) => setFormLang(arg),
+
   // the Trips section, when the archive could not be read: ask for it again
   async 'archive-retry'(el) {
     el.setAttribute('aria-busy', 'true');
@@ -200,20 +253,19 @@ const ACTIONS = {
       changed();
     }),
 
-  discard: (el) =>
-    // the button keeps its size (it is round, in the header): it turns red, and the header's subtitle line says to
-    // press again (and a screen reader is told), then goes back to what it said
-    confirmTwice(
-      el,
-      /** @type {HTMLElement} */ (byId('bar').querySelector('.date')),
-      'edit.discardConfirm',
-      async () => {
-        await discardDraft();
-        state.notice = null;
-        await useOtherTrip(); // the draft may have been another trip (archived or switched), with other languages
-        render();
-      },
-    ),
+  discard(el) {
+    // the button keeps its size (it is round, in the header): it turns red, and a note under the header says to press
+    // again (and a screen reader is told), then goes away
+    const note = byId('discard-note');
+    confirmTwice(el, /** @type {HTMLElement} */ (note.querySelector('span')), 'edit.discardConfirm', async () => {
+      await discardDraft();
+      state.notice = null;
+      await useOtherTrip(); // the draft may have been another trip (archived or switched), with other languages
+      render();
+    });
+    note.hidden = !el.dataset.armed;
+    setTimeout(() => (note.hidden = true), 4000);
+  },
 
   async publish() {
     if (state.publishing) return;
@@ -248,6 +300,61 @@ function changed(close = true) {
   });
 }
 
+/**
+ * Keep what is typed in the event's form (it is drawn again when the screen of a new place or ticket closes), and
+ * give back its day and time.
+ * @returns {{ day: number, time: string } | null}  null when no event form is open
+ */
+function stashEventForm() {
+  applyPicks(); // what was chosen in the sheet so far is kept too
+  const form = document.getElementById('edit-form');
+  const here = state.edit[state.edit.length - 1];
+  if (!(form instanceof HTMLFormElement) || here?.view !== 'event') return null;
+  const data = new FormData(form);
+  here.stash = [...data].map(([name, text]) => [name, String(text)]);
+  return { day: here.day, time: String(data.get('time') ?? '') };
+}
+
+/**
+ * Mark one choice in a picker sheet (the others are unmarked).
+ * @param {HTMLElement} el
+ */
+function markPick(el) {
+  for (const other of el.closest('ul')?.querySelectorAll('[aria-pressed]') ?? [])
+    other.setAttribute('aria-pressed', 'false');
+  el.setAttribute('aria-pressed', 'true');
+}
+
+/** Put what is marked in the open picker sheet into the event form under it, and show it there. */
+function applyPicks() {
+  const type = state.sheets[state.sheets.length - 1]?.type;
+  const form = document.getElementById('edit-form');
+  if (!(form instanceof HTMLFormElement)) return;
+  /** @param {string} name @param {string | undefined} value */
+  const put = (name, value) => {
+    const field = form.querySelector(`input[name="${name}"]`);
+    if (field instanceof HTMLInputElement && value !== undefined) field.value = value;
+  };
+  if (type === 'pick-icon')
+    put(
+      'icon',
+      document.querySelector('#sheet-view .pick-icon[aria-pressed="true"]')?.getAttribute('data-arg') ?? undefined,
+    );
+  if (type === 'pick-place')
+    put(
+      'place',
+      document.querySelector('#sheet-view .pick-row[aria-pressed="true"]')?.getAttribute('data-arg') ?? undefined,
+    );
+  if (type === 'pick-tickets') {
+    for (const box of document.querySelectorAll('#sheet-view input[data-pick-ticket]')) {
+      if (!(box instanceof HTMLInputElement)) continue;
+      const target = form.querySelector(`input[name="ticket"][value="${CSS.escape(box.dataset.pickTicket ?? '')}"]`);
+      if (target instanceof HTMLInputElement) target.checked = box.checked;
+    }
+  }
+  refreshEvent();
+}
+
 /** Save an editor form. @param {HTMLFormElement} form */
 function onEditSubmit(form) {
   const error = applyForm(form);
@@ -270,6 +377,9 @@ function onEditSubmit(form) {
       folded.dataset.drawn = 'true'; // opened by us, not chosen: not to be remembered
       folded.open = true;
     }
+    // the field may be in a language that is not shown: show it
+    const hiddenLang = field.closest('.lang-input[hidden]');
+    if (hiddenLang instanceof HTMLElement && hiddenLang.dataset.lang) setFormLang(hiddenLang.dataset.lang);
     field.setAttribute('aria-invalid', 'true');
     field.focus({ preventScroll: true });
     field.scrollIntoView({ block: 'center' });
@@ -286,7 +396,7 @@ async function onImage(input) {
   const file = input.files?.[0];
   if (!file || top?.view !== 'ticket') return;
   const box = byId('form-err');
-  const label = input.labels?.[0]?.querySelector('span');
+  const label = input.labels?.[0]?.querySelector('[data-file-label]') ?? input.labels?.[0]?.querySelector('span');
   box.hidden = true;
   input.disabled = true;
   if (label) label.textContent = t('edit.ticket.reading');
@@ -399,6 +509,22 @@ async function onLogin(event) {
   start(opened);
 }
 
+/**
+ * The search box of a picker sheet: show the rows that contain what was typed (every word of it).
+ * @param {string} query
+ */
+function filterPicker(query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const li of document.querySelectorAll('#pick-list > li')) {
+    if (!(li instanceof HTMLElement)) continue;
+    const text = li.dataset.text ?? '';
+    li.hidden = !words.every((w) => text.includes(w));
+    if (!li.hidden) shown++;
+  }
+  byId('pick-empty').hidden = shown > 0;
+}
+
 /** Attach the listeners once. */
 export function listen() {
   document.addEventListener('click', (event) => {
@@ -411,6 +537,7 @@ export function listen() {
     const el = event.target;
     if (el instanceof HTMLInputElement && el.dataset.list) onCheck(el);
     if (el instanceof HTMLInputElement && el.id === 'f-image') onImage(el);
+    if (el instanceof HTMLInputElement && el.closest('.time-box')) syncPickerBox(el);
   });
   // a collapsible section (a list, a section of the Edit tab) was opened or closed: remember it, and measure the text
   // boxes it holds (the event does not bubble, so it is caught on the way down)
@@ -428,6 +555,9 @@ export function listen() {
     const el = event.target;
     if (el instanceof HTMLInputElement && el.dataset.money) moneyCalc(el);
     if (el instanceof HTMLTextAreaElement && el.parentElement) fitTextareas(el.parentElement);
+    if (el instanceof HTMLInputElement && el.id === 'pick-q') filterPicker(el.value);
+    if (el instanceof HTMLInputElement && el.name.startsWith('title.')) markEmptyLangs();
+    if (el instanceof HTMLInputElement && el.closest('.time-box')) syncPickerBox(el);
   });
   addEventListener('resize', () => fitTextareas());
   // the keyboard's check mark (Done) is an Enter key; outside a form it does nothing, so close the keyboard here

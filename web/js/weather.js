@@ -168,6 +168,12 @@ export const weatherFetchedAt = (own) => {
 };
 
 /**
+ * Where a day's forecast is for: its own place, else the trip's (null: no forecast).
+ * @param {Weather | null} [own]  the day's `weather`
+ */
+export const weatherPlace = (own) => placeOf(own);
+
+/**
  * Whether a day shows weather at all: it has a place of its own, or the trip has one.
  * @param {Weather | null} [own]  the day's `weather`
  */

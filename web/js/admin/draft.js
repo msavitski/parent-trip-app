@@ -30,6 +30,7 @@ const PLAIN_FIELDS = new Set([
   'extra',
   'ask',
   'date',
+  'until',
   'time',
   'icon',
   'place',

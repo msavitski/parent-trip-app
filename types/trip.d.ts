@@ -1,7 +1,7 @@
 /* Generated from schema/trip.schema.json by 'npm run types'. Do not edit: change tools/src/trip_tools/model.py, then run 'trip schema' and 'npm run types'. */
 
 /**
- * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+ * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
  *
  * This interface was referenced by `Trip`'s JSON-Schema
  * via the `definition` "TextRef".
@@ -18,7 +18,7 @@ export interface Trip {
    */
   id?: string | null;
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   title: string | [string] | [string, {[name: string]: string | number}];
   /**
@@ -84,7 +84,7 @@ export interface Weather {
  */
 export interface Place {
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   name: string | [string] | [string, {[name: string]: string | number}];
   /**
@@ -103,13 +103,25 @@ export interface Place {
  */
 export interface Ticket {
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   title: string | [string] | [string, {[name: string]: string | number}];
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * The day the ticket is for (the first day, of one valid for several days).
    */
-  when: string | [string] | [string, {[name: string]: string | number}];
+  date?: string | null;
+  /**
+   * The time it is for (24 h, local).
+   */
+  time?: string | null;
+  /**
+   * The last day, of a ticket valid for several days.
+   */
+  until?: string | null;
+  /**
+   * When it is for, in words ("Open until 17:00"). Shown after the date and time, or instead of them. All are optional, with no conditions between them.
+   */
+  when?: TextRef | null;
   code: string;
   /**
    * Path inside the data folder, e.g. tickets/flight-out.png
@@ -127,7 +139,7 @@ export interface Day {
    */
   date: string;
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   title: string | [string] | [string, {[name: string]: string | number}];
   note?: TextRef | null;
@@ -155,25 +167,12 @@ export interface Event {
    */
   time: string;
   icon:
-    | "plane"
-    | "car"
-    | "train"
-    | "bus"
-    | "bed"
-    | "food"
-    | "coffee"
-    | "landmark"
-    | "ship"
-    | "bag"
-    | "walk"
-    | "moon"
-    | "suitcase";
+    "plane" | "train" | "bus" | "car" | "ship" | "walk" | "coffee" | "food" | "bed" | "suitcase" | "moon" | "landmark";
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   title: string | [string] | [string, {[name: string]: string | number}];
   note?: TextRef | null;
-  meet?: TextRef | null;
   /**
    * A key of `places`.
    */
@@ -238,7 +237,7 @@ export interface Insurance {
  */
 export interface Consulate {
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   name: string | [string] | [string, {[name: string]: string | number}];
   note?: TextRef | null;
@@ -252,7 +251,7 @@ export interface Money {
   local: Currency;
   home: Currency;
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   pair: string | [string] | [string, {[name: string]: string | number}];
   /**
@@ -272,11 +271,11 @@ export interface Currency {
   code: string;
   symbol: string;
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   price: string | [string] | [string, {[name: string]: string | number}];
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   from: string | [string] | [string, {[name: string]: string | number}];
 }
@@ -298,7 +297,7 @@ export interface Checklist {
    */
   id: string;
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   title: string | [string] | [string, {[name: string]: string | number}];
   /**
@@ -312,11 +311,11 @@ export interface Checklist {
  */
 export interface Phrase {
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   meaning: string | [string] | [string, {[name: string]: string | number}];
   /**
-   * A translation key ("d1.title") or a key with values for its placeholders (["meet.lobbyAt", {"time": "09:45"}]).
+   * A translation key ("d1.title") or a key with values for its placeholders (["when.dayTime", {"day": 1, "time": "09:45"}]).
    */
   say: string | [string] | [string, {[name: string]: string | number}];
   /**

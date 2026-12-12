@@ -20,18 +20,17 @@ KEY = re.compile(KEY_PATTERN)
 # Icons the app has for events (web/js/html.js); anything else would show a plain dot.
 EVENT_ICONS = (
     "plane",
-    "car",
     "train",
     "bus",
-    "bed",
-    "food",
-    "coffee",
-    "landmark",
+    "car",
     "ship",
-    "bag",
     "walk",
-    "moon",
+    "coffee",
+    "food",
+    "bed",
     "suitcase",
+    "moon",
+    "landmark",
 )
 
 
@@ -67,7 +66,7 @@ TEXT_REF_SCHEMA = {
     "title": "TextRef",
     "description": (
         'A translation key ("d1.title") or a key with values for its placeholders '
-        '(["meet.lobbyAt", {"time": "09:45"}]).'
+        '(["when.dayTime", {"day": 1, "time": "09:45"}]).'
     ),
     # for json-schema-to-typescript (types/trip.d.ts); JSON schema validators ignore unknown keywords
     "tsType": "string | [string] | [string, { [name: string]: string | number }]",
@@ -117,7 +116,18 @@ class Place(Model):
 
 class Ticket(Model):
     title: TextRef
-    when: TextRef
+    date: IsoDate | None = Field(
+        default=None, description="The day the ticket is for (the first day, of one valid for several days)."
+    )
+    time: Time | None = Field(default=None, description="The time it is for (24 h, local).")
+    until: IsoDate | None = Field(default=None, description="The last day, of a ticket valid for several days.")
+    when: TextRef | None = Field(
+        default=None,
+        description=(
+            'When it is for, in words ("Open until 17:00"). Shown after the date and time, or instead of them. '
+            "All are optional, with no conditions between them."
+        ),
+    )
     code: str
     image: str | None = Field(default=None, description="Path inside the data folder, e.g. tickets/flight-out.png")
     details: list[TextRef] | None = None
@@ -128,7 +138,6 @@ class Event(Model):
     icon: Literal[EVENT_ICONS]  # type: ignore[valid-type]
     title: TextRef
     note: TextRef | None = None
-    meet: TextRef | None = None
     place: Id | None = Field(default=None, description="A key of `places`.")
     ticket: Id | list[Id] | None = Field(
         default=None,

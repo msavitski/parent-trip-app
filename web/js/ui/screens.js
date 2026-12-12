@@ -2,11 +2,13 @@
  * Whole screens: the five tabs, the login form and the message/error screens.
  */
 import { html, icon } from '../html.js';
-import { cap, fmt, loginLangs, meta, t, tr } from '../i18n.js';
+import { cap, fmt, loginLangs, t, tr } from '../i18n.js';
 import { state } from '../state.js';
 import { canSpeak, currentHotelId, currentTrip, daysBetween, todayIndex, tripToday } from '../trip.js';
 import { mapUrl, store, TEXT_SIZES, telUrl, textSize } from '../util.js';
 import {
+  appLangSwitch,
+  dateLeaf,
   dayCard,
   fold,
   hiddenNote,
@@ -14,7 +16,6 @@ import {
   nextSign,
   noteBox,
   pageHeader,
-  person,
   screen,
   tiles,
   timeline,
@@ -96,21 +97,17 @@ function today() {
 
   if (toStart > 0) return dayZero(toStart);
   if (daysBetween(last.when, now) > 0)
-    return screen(pageHeader(t('today.welcomeHome'), t('today.welcomeSub')), html`${weatherToday()}${tiles()}`);
+    return screen(pageHeader(t('today.welcomeHome')), html`${weatherToday()}${tiles()}`);
 
   const index = todayIndex();
-  if (index < 0)
-    return screen(pageHeader(t('today.freeDay'), cap(fmt.long.format(now))), html`${weatherCard(now)}${tiles()}`);
+  if (index < 0) return screen(pageHeader(t('today.freeDay')), html`${weatherCard(now)}${tiles()}`);
 
   const day = days[index];
   const big = t('today.dayXofY', { x: day.n, y: days.length });
   if (isSecret(day))
-    return screen(
-      pageHeader(big, cap(fmt.long.format(day.when))),
-      html`${hiddenNote(day)}${weatherCard(day.when, day.weather)}${tiles()}`,
-    );
+    return screen(pageHeader(big), html`${hiddenNote(day)}${weatherCard(day.when, day.weather)}${tiles()}`);
   return screen(
-    pageHeader(big, `${tr(day.title)} · ${cap(fmt.long.format(day.when))}`),
+    pageHeader(big),
     html`${hiddenNote(day)}
     ${nextSign(day)}${weatherCard(day.when, day.weather)}${tiles()}${day.note ? noteBox(tr(day.note)) : ''}
     <section class="section"><h2>${t('today.plan')}</h2>${timeline(day, true)}</section>`,
@@ -125,12 +122,10 @@ function today() {
 function dayZero(toStart) {
   const days = state.days;
   const first = days[0];
-  const last = days[days.length - 1];
   const welcome = currentTrip().welcome;
   const count = toStart === 1 ? t('today.startsTomorrow') : t('today.startsIn', { count: toStart });
-  const range = `${fmt.short.format(first.when)} – ${fmt.short.format(last.when)}`;
   return screen(
-    pageHeader(t('today.greeting'), range),
+    pageHeader(t('today.greeting')),
     html`
     <section class="sign"><div class="sign-head"><span class="sign-tag">${t('today.dayZero')}</span><span>${cap(fmt.long.format(first.when))}</span></div>
       <h2 class="sign-title">${count}</h2></section>
@@ -147,23 +142,23 @@ function days() {
     const day = all[state.dayOpen];
     const secret = isSecret(day);
     return screen(
-      pageHeader(secret ? t('day.hidden') : tr(day.title), cap(fmt.long.format(day.when)), t('day.n', { n: day.n }), {
+      pageHeader(secret ? t('day.hidden') : tr(day.title), undefined, {
         back: t('days.back'),
+        lead: dateLeaf(day.when),
       }),
       html`${hiddenNote(day)}
       ${weatherCard(day.when, day.weather)}${secret ? '' : html`${day.note ? noteBox(tr(day.note)) : ''}${timeline(day, daysBetween(day.when, tripToday()) === 0)}`}`,
     );
   }
-  const range = `${fmt.short.format(all[0].when)} – ${fmt.short.format(all[all.length - 1].when)}`;
   return screen(
-    pageHeader(t('days.title'), range),
+    pageHeader(t('days.title')),
     html`<ol class="days">${all.map((day, i) => html`<li>${dayCard(day, i)}</li>`)}</ol>`,
   );
 }
 
 function lists() {
   return screen(
-    pageHeader(t('lists.title'), ''),
+    pageHeader(t('lists.title')),
     html`<div class="stack">${currentTrip().lists.map((list) => {
       const done = ticked(list.id);
       return fold(
@@ -191,7 +186,7 @@ function lists() {
 function phrases() {
   const speechLang = state.settings.speechLang;
   return screen(
-    pageHeader(t('phrases.title'), ''),
+    pageHeader(t('phrases.title')),
     html`<p class="muted">${t('phrases.sub')}</p><div class="stack">${currentTrip().phrases.map(
       (p, i) => html`<article class="card phrase">
     <p class="ph-mean">${tr(p.meaning)}</p>
@@ -203,6 +198,11 @@ function phrases() {
   );
 }
 
+/**
+ * Help, for a stressful moment: what to do must be on screen without scrolling. First a row of two calls (the
+ * emergency number, red; us), then what to do if we get separated, then the hotel, then a row with the insurance and
+ * the consulate. The app's own settings (language, text size, the password) come last, in a block of their own.
+ */
 function help() {
   const trip = currentTrip();
   const { help: h } = trip;
@@ -210,63 +210,78 @@ function help() {
   const hotel = trip.places[hotelId];
   const ins = h.insurance;
   const con = h.consulate;
-  return screen(
-    pageHeader(t('help.title'), ''),
-    html`
-  <section class="card sos">
-    <p class="sos-label">${t('help.emergency')}</p>
-    <a class="sos-num" href="${telUrl(h.emergency)}">${icon('phone')}<span>${h.emergency}</span></a>
-    <p>${t('help.emergency.note')}</p>
-  </section>
-  <section class="section"><h2>${t('help.family')}</h2><div class="stack">${h.family.map((f) => person(f.name, tr(f.note), f.phone))}</div></section>
-  <section class="section"><h2>${t('help.lost')}</h2><ol class="steps">${h.lost.map((s) => html`<li><span>${tr(s)}</span></li>`)}</ol></section>
-  <section class="section"><h2>${t('help.hotel')}</h2><div class="card info">
-    <p class="info-name">${tr(hotel.name)}</p><p>${hotel.address}</p>${hotel.phone ? html`<p class="mono">${hotel.phone}</p>` : ''}
-    <div class="actions"><button class="btn" type="button" data-action="taxi" data-arg="${hotelId}">${icon('car')}${t('tile.taxi')}</button>
-      <a class="btn" href="${mapUrl(hotel)}" target="_blank" rel="noopener">${icon('pin')}${t('action.map')}</a>
-      ${hotel.phone ? html`<a class="btn" href="${telUrl(hotel.phone)}">${icon('phone')}${t('action.call')}</a>` : ''}</div></div></section>
-  ${
+  /** A tile that calls a number: the whole tile is the button. @param {string} cls @param {string} label @param {string} name @param {string} phone @param {string} [sub] */
+  const callTile = (cls, label, name, phone, sub = '') =>
+    html`<a class="call-tile ${cls}" href="${telUrl(phone)}"><span class="call-label">${label}</span><b class="call-name">${name}</b>${sub ? html`<span class="call-sub">${sub}</span>` : ''}<span class="call-num">${icon('phone')}<span>${phone}</span></span></a>`;
+  const extras = [
     ins
-      ? html`<section class="section"><h2>${t('help.insurance')}</h2><div class="card info">
-    <p class="info-name">${ins.company}</p><p><span class="label">${t('help.policy')}</span> <span class="mono">${ins.policy}</span></p>
-    ${ins.note ? html`<p class="muted">${tr(ins.note)}</p>` : ''}<p class="mono">${ins.phone}</p>
-    <div class="actions"><a class="btn" href="${telUrl(ins.phone)}">${icon('phone')}${t('action.call')}</a></div></div></section>`
-      : ''
-  }
-  ${con ? html`<section class="section"><h2>${t('help.consulate')}</h2>${person(tr(con.name), tr(con.note), con.phone)}</section>` : ''}
-  ${
-    state.languages.length > 1
-      ? html`<section class="section"><h2>${t('help.language')}</h2>${langChips(state.languages)}</section>`
-      : ''
-  }
-  <section class="section"><h2>${t('help.textSize')}</h2><div class="card info">
-    <p class="muted">${t('help.textSizeNote')}</p>
-    <div class="actions text-size" role="group" aria-label="${t('help.textSize')}">
-      <button class="btn" type="button" data-action="text-size" data-arg="-1" aria-label="${t('help.textSmaller')}"${textSize() <= 0 ? html` disabled` : ''}>${icon('minus')}</button>
+      ? callTile('call-tile--info', t('help.insurance'), ins.company, ins.phone, `${t('help.policy')} ${ins.policy}`)
+      : '',
+    con ? callTile('call-tile--info', t('help.consulate'), tr(con.name), con.phone, tr(con.note)) : '',
+  ].filter(Boolean);
+  return screen(
+    pageHeader(t('help.title')),
+    html`
+  <div class="call-row">
+    <a class="call-tile call-tile--sos" href="${telUrl(h.emergency)}"><span class="call-label">${t('help.emergency')}</span>
+      <span class="call-sub">${t('help.emergency.short')}</span><span class="call-sub">${t('help.emergency.free')}</span>
+      <span class="call-num">${icon('phone')}<span>${h.emergency}</span></span></a>
+    <div class="call-us">${h.family.map((f) => callTile('call-tile--us', t('help.family'), f.name, f.phone, t('help.family.apps')))}</div>
+  </div>
+  <section class="card lost"><h2 class="label">${t('help.lost')}</h2><ol class="steps">${h.lost.map((s) => html`<li><span>${withPhrases(tr(s), trip.phrases)}</span></li>`)}</ol></section>
+  <section class="card hotel-card" aria-labelledby="hotel-h"><h2 class="label" id="hotel-h">${t('help.hotel')}</h2>
+    <div class="hotel-row"><div class="hotel-text"><b>${tr(hotel.name)}</b><span>${hotel.address}</span></div>
+    <div class="hotel-acts"><button class="btn btn--round btn--solid" type="button" data-action="taxi" data-arg="${hotelId}" aria-label="${t('tile.taxi')}" title="${t('tile.taxi')}">${icon('car')}</button>
+      <a class="btn btn--round" href="${mapUrl(hotel)}" target="_blank" rel="noopener" aria-label="${t('action.map')}" title="${t('action.map')}">${icon('pin')}</a>
+      </div></div>
+    ${hotel.phone ? html`<a class="call-num call-num--pill" href="${telUrl(hotel.phone)}">${icon('phone')}<span>${hotel.phone}</span></a>` : ''}</section>
+  ${extras.length ? html`<div class="call-row${extras.length < 2 ? ' call-row--one' : ''}">${extras}</div>` : ''}
+  <section class="card settings" aria-labelledby="set-h"><h2 class="label" id="set-h">${t('help.settings')}</h2>
+    ${
+      state.languages.length > 1
+        ? html`<div class="set-row"><div class="set-text"><b>${t('help.language')}</b><span class="lang-hint">${t('help.langHint')}</span></div>${langChips(state.languages)}</div>`
+        : ''
+    }
+    <div class="set-row"><div class="set-text"><b>${t('help.textSize')}</b><span class="lang-hint">${t('help.textSizeNote')}</span></div>
+      <div class="text-size" role="group" aria-label="${t('help.textSize')}">
+      <button class="btn btn--round" type="button" data-action="text-size" data-arg="-1" aria-label="${t('help.textSmaller')}"${textSize() <= 0 ? html` disabled` : ''}>${icon('minus')}</button>
       <output class="text-size-level">${TEXT_SIZES[textSize()]}%</output>
-      <button class="btn" type="button" data-action="text-size" data-arg="1" aria-label="${t('help.textLarger')}"${textSize() >= TEXT_SIZES.length - 1 ? html` disabled` : ''}>${icon('plus')}</button></div></div></section>
-  <section class="section"><h2>${t('help.phone')}</h2><div class="card info">
-    <p class="muted">${t('help.forgetNote')}</p>
-    <div class="actions"><button class="btn btn--quiet" type="button" data-action="forget">${icon('lock')}<span>${t('help.forget')}</span></button></div></div></section>`,
+      <button class="btn btn--round" type="button" data-action="text-size" data-arg="1" aria-label="${t('help.textLarger')}"${textSize() >= TEXT_SIZES.length - 1 ? html` disabled` : ''}>${icon('plus')}</button></div></div>
+    <div class="set-row"><div class="set-text"><b>${t('help.phone')}</b><span class="lang-hint">${t('help.forgetNote')}</span></div>
+      <button class="btn btn--quiet" type="button" data-action="forget">${icon('lock')}<span>${t('help.forget')}</span></button></div>
+  </section>`,
   );
+}
+
+/**
+ * A step's text, with any phrase of the Phrases tab it mentions ("Please call this number") made a button that opens
+ * that phrase full screen, ready to show to someone.
+ * @param {string} text
+ * @param {{ meaning: import('../../../types/trip').TextRef }[]} phrases
+ * @returns {import('../html.js').Html | string}
+ */
+function withPhrases(text, phrases) {
+  for (const [i, p] of phrases.entries()) {
+    const words = tr(p.meaning);
+    let at = words ? text.indexOf(words) : -1;
+    if (at < 0) continue;
+    let end = at + words.length;
+    // the quotation marks around it belong to it (“…”, «…», "…")
+    if (/[“«"„']/.test(text[at - 1] ?? '') && /[”»"“']/.test(text[end] ?? '')) [at, end] = [at - 1, end + 1];
+    return html`${text.slice(0, at)}<button class="phrase-link" type="button" data-action="phrase" data-arg="${i}">${icon('max')}${words}</button>${withPhrases(text.slice(end), phrases)}`;
+  }
+  return text;
 }
 
 /** The five tabs. */
 export const SCREENS = { today, days, lists, phrases, help };
 
-/**
- * Language buttons. @param {string[]} langs
- * @param {string} [cls]  extra class of the row
- */
-const langChips = (langs, cls = '') =>
-  html`<div class="chips${cls}">${langs.map(
-    (l) =>
-      html`<button class="chip" type="button" lang="${l}" data-action="lang" data-arg="${l}" aria-pressed="${l === state.lang}">${meta(l, 'meta.name') || l}</button>`,
-  )}</div>`;
+/** The app's language switch (see appLangSwitch). @param {string[]} langs */
+const langChips = (langs) => appLangSwitch(langs);
 
 /** Password form. @param {string | null} errorKey  e.g. 'login.changed' */
 export const loginScreen = (errorKey) => html`<form class="login" id="login" novalidate>
-    ${loginLangs.length > 1 ? html`<div class="login-lang" role="group" aria-label="${t('help.language')}">${icon('globe')}${langChips(loginLangs)}</div>` : ''}
+    ${loginLangs.length > 1 ? html`<div class="login-lang">${appLangSwitch(loginLangs)}<p class="lang-hint">${t('login.langHint')}</p></div>` : ''}
     <span class="login-badge">${icon('plane')}</span>
     <h1 class="big">${t('login.title')}</h1>
     <p>${t('login.text')}</p>

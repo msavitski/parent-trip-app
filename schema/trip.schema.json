@@ -37,7 +37,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "items": {
@@ -87,7 +87,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "note": {
@@ -179,7 +179,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "from": {
@@ -210,7 +210,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         }
       },
@@ -259,7 +259,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "note": {
@@ -329,18 +329,17 @@
         "icon": {
           "enum": [
             "plane",
-            "car",
             "train",
             "bus",
-            "bed",
-            "food",
-            "coffee",
-            "landmark",
+            "car",
             "ship",
-            "bag",
             "walk",
+            "coffee",
+            "food",
+            "bed",
+            "suitcase",
             "moon",
-            "suitcase"
+            "landmark"
           ],
           "type": "string"
         },
@@ -372,21 +371,10 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "note": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/TextRef"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "meet": {
           "anyOf": [
             {
               "$ref": "#/$defs/TextRef"
@@ -565,7 +553,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "rate": {
@@ -618,7 +606,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "say": {
@@ -649,7 +637,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "local": {
@@ -708,7 +696,7 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
         },
         "localName": {
@@ -833,7 +821,7 @@
     },
     "TextRef": {
       "title": "TextRef",
-      "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+      "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
       "tsType": "string | [string] | [string, { [name: string]: string | number }]",
       "anyOf": [
         {
@@ -894,39 +882,62 @@
               "type": "array"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
           "tsType": "string | [string] | [string, { [name: string]: string | number }]"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "description": "e.g. 2026-11-03",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The day the ticket is for (the first day, of one valid for several days)."
+        },
+        "time": {
+          "anyOf": [
+            {
+              "description": "24-hour local time, e.g. 09:45",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The time it is for (24 h, local)."
+        },
+        "until": {
+          "anyOf": [
+            {
+              "description": "e.g. 2026-11-03",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The last day, of a ticket valid for several days."
         },
         "when": {
           "anyOf": [
             {
-              "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9]+)+$",
-              "type": "string"
+              "$ref": "#/$defs/TextRef"
             },
             {
-              "items": false,
-              "maxItems": 2,
-              "minItems": 1,
-              "prefixItems": [
-                {
-                  "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9]+)+$",
-                  "type": "string"
-                },
-                {
-                  "additionalProperties": {
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  },
-                  "type": "object"
-                }
-              ],
-              "type": "array"
+              "type": "null"
             }
           ],
-          "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
-          "tsType": "string | [string] | [string, { [name: string]: string | number }]"
+          "default": null,
+          "description": "When it is for, in words (\"Open until 17:00\"). Shown after the date and time, or instead of them. All are optional, with no conditions between them."
         },
         "code": {
           "type": "string"
@@ -960,7 +971,6 @@
       },
       "required": [
         "title",
-        "when",
         "code"
       ],
       "title": "Ticket",
@@ -1043,7 +1053,7 @@
           "type": "array"
         }
       ],
-      "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"meet.lobbyAt\", {\"time\": \"09:45\"}]).",
+      "description": "A translation key (\"d1.title\") or a key with values for its placeholders ([\"when.dayTime\", {\"day\": 1, \"time\": \"09:45\"}]).",
       "tsType": "string | [string] | [string, { [name: string]: string | number }]"
     },
     "welcome": {

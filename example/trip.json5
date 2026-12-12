@@ -7,7 +7,7 @@
 // Text that people read is never written here. Text fields hold a translation key,
 // and the words live in private/locales/<language>/trip.json:
 //   title: "d1.title"                                   -> "Arrival" / "Прилёт"
-//   meet: ["meet.lobbyAt", { time: "09:45" }]           -> "Hotel lobby at {time}", with {time} filled in
+//   when: ["when.dayTime", { day: 1, time: "10:40" }]  -> "Day {day} · {time}", with {day} and {time} filled in
 // Values that are the same in every language (times, codes, phone numbers, addresses
 // in the local language) are written here directly.
 //
@@ -50,12 +50,12 @@
   // The images are encrypted into trip.enc together with everything else.
   tickets: {
     flightOut: {
-      title: "ticket.flightOut", when: ["when.dayTime", { day: 1, time: "10:40" }],
+      title: "ticket.flightOut", date: "2026-11-02", time: "10:40",
       code: "QX7K2P", image: "tickets/flight-out.svg",
       details: [["ticket.seats", { mum: "14A", dad: "14B" }], ["ticket.bags", { kg: 23 }], ["ticket.beAtAirport", { time: "08:40" }]],
     },
     museum: {
-      title: "ticket.museum", when: ["when.days", { from: 2, to: 4 }],
+      title: "ticket.museum", date: "2026-11-03", until: "2026-11-05",
       code: "MPI-58213", image: "tickets/museum.svg",
       details: ["ticket.museum.where", "ticket.museum.who"],
     },
@@ -71,7 +71,7 @@
     },
   },
 
-  // icon: plane, car, train, bus, bed, food, coffee, landmark, ship, bag, walk, moon, suitcase
+  // icon: plane, car, train, bus, bed, food, coffee, landmark, ship, walk, moon, suitcase
   // hidden: true on a day: only the admin password shows it; the family sees "Plan coming later" and the weather.
   days: [
     {
@@ -81,34 +81,34 @@
         { time: "10:40", icon: "plane", title: "ev.flightOut", ticket: "flightOut" },
         { time: "14:30", icon: "car", title: "ev.landing", note: "ev.landing.note", place: "airport" },
         { time: "16:00", icon: "bed", title: "ev.hotelCheckin", note: ["ev.hotelCheckin.note", { room: 305 }], place: "hotel" },
-        { time: "19:00", icon: "food", title: "ev.dinnerNearHotel", meet: ["meet.lobbyAt", { time: "18:50" }] },
+        { time: "19:00", icon: "food", title: "ev.dinnerNearHotel" },
       ],
     },
     {
       date: "2026-11-03", title: "d2.title", note: "d2.note",
       events: [
         { time: "08:30", icon: "coffee", title: "ev.breakfast" },
-        { time: "10:00", icon: "landmark", title: "place.hagia", note: "ev.hagia.note", place: "hagia", meet: ["meet.lobbyAt", { time: "09:45" }] },
+        { time: "10:00", icon: "landmark", title: "place.hagia", note: "ev.hagia.note", place: "hagia" },
         { time: "12:00", icon: "landmark", title: "place.blueMosque", note: "ev.blueMosque.note", place: "blueMosque" },
         { time: "13:30", icon: "food", title: "ev.lunchSpice", place: "spiceBazaar" },
         { time: "15:30", icon: "moon", title: "ev.rest", place: "hotel" },
-        { time: "18:30", icon: "walk", title: "ev.eveningWalk", place: "square", meet: ["meet.lobbyAt", { time: "18:20" }] },
+        { time: "18:30", icon: "walk", title: "ev.eveningWalk", place: "square" },
       ],
     },
     {
       date: "2026-11-04", title: "d3.title", note: "d3.note",
       events: [
         { time: "08:30", icon: "coffee", title: "ev.breakfast" },
-        { time: "09:30", icon: "landmark", title: "place.topkapi", note: "ev.topkapi.note", place: "topkapi", ticket: "museum", meet: ["meet.lobbyAt", { time: "09:15" }] },
+        { time: "09:30", icon: "landmark", title: "place.topkapi", note: "ev.topkapi.note", place: "topkapi", ticket: "museum" },
         { time: "13:00", icon: "food", title: "ev.lunchPalace" },
-        { time: "14:30", icon: "bag", title: "place.grandBazaar", note: "ev.grandBazaar.note", place: "grandBazaar" },
-        { time: "19:00", icon: "food", title: "ev.dinner", meet: ["meet.lobbyAt", { time: "18:50" }] },
+        { time: "14:30", icon: "walk", title: "place.grandBazaar", note: "ev.grandBazaar.note", place: "grandBazaar" },
+        { time: "19:00", icon: "food", title: "ev.dinner" },
       ],
     },
     {
       date: "2026-11-05", title: "d4.title", note: "d4.note",
       events: [
-        { time: "09:20", icon: "car", title: "ev.taxiPier", place: "eminonu", meet: ["meet.lobbyAt", { time: "09:15" }] },
+        { time: "09:20", icon: "car", title: "ev.taxiPier", place: "eminonu" },
         { time: "10:00", icon: "ship", title: "ticket.boat", place: "eminonu", ticket: "boat" },
         { time: "12:30", icon: "food", title: "ev.fish", note: "ev.fish.note", place: "eminonu" },
         { time: "15:00", icon: "landmark", title: "place.galata", note: "ev.galata.note", place: "galata" },
@@ -121,7 +121,7 @@
       events: [
         { time: "08:00", icon: "coffee", title: "ev.breakfast" },
         { time: "10:30", icon: "bed", title: "ev.checkout", note: "ev.checkout.note", place: "hotel" },
-        { time: "11:00", icon: "car", title: "ev.transfer", place: "airport", meet: "meet.lobbyBags" },
+        { time: "11:00", icon: "car", title: "ev.transfer", place: "airport" },
         { time: "12:00", icon: "suitcase", title: "ev.checkin", ticket: "flightBack" },
         { time: "14:55", icon: "plane", title: "ev.flightHome", ticket: "flightBack" },
       ],

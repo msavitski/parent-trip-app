@@ -88,12 +88,6 @@ const newTripId = () => `t${Date.now().toString(36)}${Math.random().toString(36)
 /** A trip's title in its first language, for lists. @param {Payload} payload */
 export const tripName = (payload) => textIn(payload, payload.trip.title, languagesOf(payload)[0]) || '?';
 
-/** First and last day of a trip, "2026-11-02 – 2026-11-06", for lists. @param {Payload} payload */
-export function tripDates(payload) {
-  const days = payload.trip.days ?? [];
-  return days.length ? `${days[0].date} – ${days[days.length - 1].date}` : '';
-}
-
 /**
  * A trip as the archive keeps it: a copy that has an id (a trip made before ids existed gets its first one here).
  * @param {Payload} payload

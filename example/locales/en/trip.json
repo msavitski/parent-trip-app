@@ -14,7 +14,6 @@
   "place.galata": "Galata Tower",
 
   "when.dayTime": "Day {day} · {time}",
-  "when.days": "Days {from}–{to}",
   "ticket.flightOut": "Flight to Istanbul",
   "ticket.flightBack": "Flight home",
   "ticket.museum": "Museum Pass",
@@ -67,8 +66,6 @@
   "ev.transfer": "Transfer to the airport",
   "ev.flightHome": "Flight home",
 
-  "meet.lobbyAt": "Hotel lobby at {time}",
-  "meet.lobbyBags": "Hotel lobby with suitcases",
 
   "help.mike.note": "Our phone. Also on Viber and Telegram.",
   "help.lost.1": "Stay where you are. Don’t walk off to look for us.",
