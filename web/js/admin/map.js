@@ -55,7 +55,7 @@ export function mapSheet() {
   const query = typed instanceof HTMLInputElement ? typed.value.trim() : '';
   const forWeather = isWeather();
   return screen(
-    sheetHeader(t('map.title')),
+    sheetHeader(t('map.title'), icon('pin')),
     html`
     <form class="map-search" id="map-search" role="search">
       <input id="map-q" type="search" value="${query}" placeholder="${t('map.search')}" aria-label="${t('map.search')}" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">

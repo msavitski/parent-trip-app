@@ -1,20 +1,21 @@
 /**
  * Building blocks shared by screens and sheets. All return Html (see ../html.js).
  *
- * @import { Event, Place, Weather } from '../../../types/trip'
+ * @import { Event, Place, Ticket, Weather } from '../../../types/trip'
  * @import { TripDay, WeatherDay } from '../../../types/app'
  * @import { Html } from '../html.js'
  */
 import { html, icon } from '../html.js';
 import { fmt, meta, t, tr } from '../i18n.js';
 import { state } from '../state.js';
-import { currentHotelId, currentTrip, daysBetween, nowMin, ticketsOf, toMin, tripToday } from '../trip.js';
+import { currentHotelId, currentTrip, daysBetween, nowMin, parseDate, ticketsOf, toMin, tripToday } from '../trip.js';
 import { dirUrl, mapUrl, store, telUrl } from '../util.js';
 import {
   hasWeather,
   outfit,
   WEATHER_ICON,
   weatherFetchedAt,
+  weatherPlace,
   weatherFor,
   weatherKind,
   weatherUnreachable,
@@ -35,23 +36,35 @@ export const screen = (head, body) => ({ head, body });
  * (a day, a sheet, an editor screen) has its Back button at the right end of the same row, and its action (Save)
  * just before it: the title starts at the same place on every screen and never shifts when a button appears.
  * @param {string} big
- * @param {string} [sub]  the line under the title; when there is none the line is still kept, empty, so that the header
- *   is the same height on every screen and nothing below it moves when the screen changes
  * @param {string} [eyebrow]  defaults to the trip's title
- * @param {{ back?: string, backIcon?: string, action?: Html, after?: Html, titleId?: string }} [options]
+ * @param {{ back?: string, backIcon?: string, action?: Html, after?: Html, titleId?: string, lead?: Html | string }} [options]
+ *   lead: drawn in front of the title (default: a tab's own icon, on a tab's own page)
  *   back: the Back button's label (it is drawn as an icon, backIcon: 'left' or 'x'); action: a button at the end of
  *   the row (Save); after: under the row (an error); titleId: an id for the title (a dialog is named by it)
  */
-export function pageHeader(big, sub, eyebrow, { back, backIcon = 'left', action, after, titleId } = {}) {
+export function pageHeader(big, eyebrow, { back, backIcon = 'left', action, after, titleId, lead } = {}) {
+  // on one left edge: the trip's name (or the eyebrow given), then the title with what the screen is in front of it
+  // (given: a day's date, an event's icon; else a tab's own icon)
+  const shown = lead ?? (back ? '' : icon(TAB_ICONS[state.tab] ?? ''));
   return html`<div class="head"><div class="head-row">
     <div class="head-text">
     <p class="eyebrow"><span>${eyebrow ?? tr(currentTrip().title)}</span>${state.settings.demoTodayIsDay ? html`<span class="demo">${t('badge.demo')}</span>` : ''}</p>
-    <h1 class="big"${titleId ? html` id="${titleId}"` : ''}>${big}</h1><p class="date">${sub || '\u00a0'}</p></div>${action ? html`<div class="head-actions">${action}</div>` : ''}${
+    <div class="head-title">${shown ? html`<span class="head-ic" aria-hidden="true">${shown}</span>` : ''}<h1 class="big"${titleId ? html` id="${titleId}"` : ''}>${big}</h1></div></div>${action ? html`<div class="head-actions">${action}</div>` : ''}${
       back
         ? html`<button class="back" type="button" data-action="back" aria-label="${back}" title="${back}">${icon(backIcon)}</button>`
         : ''
     }</div>${after ?? ''}</div>`;
 }
+
+/** Each tab's icon: in the tab bar, and in front of the tab's own page title. @type {Record<string, string>} */
+export const TAB_ICONS = {
+  today: 'sun',
+  days: 'calendar',
+  lists: 'check',
+  phrases: 'chat',
+  help: 'buoy',
+  edit: 'edit',
+};
 
 /**
  * What was saved of which collapsible sections are open or closed.
@@ -85,17 +98,33 @@ export function rememberFold(el) {
  * A card that collapses to its heading (a list, a section of the Edit tab), so a long screen can be shortened to the
  * part being used.
  * @param {string} id  what rememberFold keeps it under
- * @param {string} title
+ * @param {string | Html} title
  * @param {Html} body
- * @param {{ open?: boolean, count?: string | number, countId?: string, list?: boolean }} [options]
+ * @param {{ open?: boolean, count?: string | number, countId?: string, list?: boolean, aside?: Html | string }} [options]
  *   open: whether it starts open, until the person has chosen; count: a small number or text after the heading (and
- *   countId, an id for it, when something updates it); list: the body is rows (they sit in the card, divided by lines)
+ *   countId, an id for it, when something updates it); list: the body is rows (they sit in the card, divided by lines);
+ *   aside: buttons at the heading's other end (a tap on them doesn't open or close the section)
  */
-export function fold(id, title, body, { open = false, count, countId, list = false } = {}) {
+export function fold(id, title, body, { open = false, count, countId, list = false, aside } = {}) {
   const shown = folds[id] ?? open;
-  return html`<details class="fold${list ? ' fold--list' : ''}" data-fold="${id}" data-drawn="${shown}"${shown ? html` open` : ''}><summary><h2>${title}</h2>${
+  return html`<details class="fold${list ? ' fold--list' : ''}" data-fold="${id}" data-drawn="${shown}"${shown ? html` open` : ''}><summary><h2>${title}</h2>${aside ?? ''}${
     count === undefined ? '' : html`<span class="fold-count"${countId ? html` id="${countId}"` : ''}>${count}</span>`
   }${icon('chev', 'ic chev')}</summary><div class="fold-body">${body}</div></details>`;
+}
+
+/**
+ * When a ticket is for, as one line: its date, then the time ("2 Nov · 07:15"), or the first and last day of one
+ * valid for several days ("2 Nov – 4 Nov"), written the way the phone's language writes dates; its own words after
+ * that, if it has any ("Gate B"), or instead of the date when it has none ("Open until 17:00").
+ * @param {Ticket} ticket
+ */
+export function ticketWhen(ticket) {
+  /** @param {string} iso */
+  const day = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? fmt.short.format(parseDate(iso)) : iso);
+  const words = ticket.when ? tr(ticket.when) : '';
+  if (!ticket.date) return [ticket.time, words].filter(Boolean).join(' · '); // a time with no day: just the time
+  const span = ticket.until ? `${day(ticket.date)} – ${day(ticket.until)}` : day(ticket.date);
+  return [ticket.time ? `${span} · ${ticket.time}` : span, words].filter(Boolean).join(' · ');
 }
 
 /** @param {string} text */
@@ -175,7 +204,6 @@ export function timeline(day, live) {
       ${states[i] === 'now' || states[i] === 'next' ? html`<span class="tag tag--${states[i]}">${t('badge.' + states[i])}</span>` : ''}
       <h3 class="ev-title">${icon(e.icon)}<span>${tr(e.title)}</span></h3>
       ${e.note ? html`<p>${tr(e.note)}</p>` : ''}
-      ${e.meet ? html`<p><b>${t('event.meet')}:</b> ${tr(e.meet)}</p>` : ''}
       ${states[i] === 'past' ? '' : eventActions(e)}
     </div></li>`,
   )}</ol>`;
@@ -189,7 +217,6 @@ export function nextSign(day) {
   return html`<section class="sign" aria-label="${t('badge.next')}">
     <div class="sign-head"><span class="sign-tag">${t('badge.next')}</span><span>${inText(toMin(e.time) - now)}</span></div>
     <div class="sign-main"><span class="sign-time">${e.time}</span><h2 class="sign-title">${tr(e.title)}</h2></div>
-    ${e.meet ? html`<p><b>${t('event.meet')}:</b> ${tr(e.meet)}</p>` : ''}
     ${eventActions(e)}</section>`;
 }
 
@@ -230,18 +257,26 @@ export function dayCard(day, index) {
 }
 
 /**
- * A contact card with a Call button.
- * @param {string} name
- * @param {string} sub
- * @param {string} phone
+ * The app's language: the same switch as the edit forms' (a globe, then EN | RU, the chosen one filled), with each
+ * language's own name as its tooltip. What it switches is said under it, by its screen.
+ * @param {string[]} langs
  */
-export const person = (name, sub, phone) => html`<div class="card person">
-  <div class="person-main"><p class="person-name">${name}</p>${sub ? html`<p class="muted">${sub}</p>` : ''}<p class="mono">${phone}</p></div>
-  <a class="btn btn--solid" href="${telUrl(phone)}">${icon('phone')}${t('action.call')}</a></div>`;
+export const appLangSwitch = (langs) =>
+  html`<span class="lang-switch" role="group" aria-label="${t('help.language')}">${icon('globe', 'ic lang-globe')}${langs.map(
+    (l) =>
+      html`<button type="button" lang="${l}" data-action="lang" data-arg="${l}" title="${meta(l, 'meta.name') || l}" aria-label="${meta(l, 'meta.name') || l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`,
+  )}</span>`;
 
-/** The header of a full-screen sheet: the same as any page's, with a Close button (the Back button, drawn as a cross). @param {string} title */
-export const sheetHeader = (title) =>
-  pageHeader(title, '', undefined, { back: t('action.close'), backIcon: 'x', titleId: 'sheet-title' });
+/**
+ * The header of a full-screen sheet: the same as any page's, with a Close button (the Back button, drawn as a cross).
+ * @param {string} title @param {Html | string} [lead]  drawn in front of the title: where you are (the taxi's car)
+ */
+export const sheetHeader = (title, lead) =>
+  pageHeader(title, undefined, { back: t('action.close'), backIcon: 'x', titleId: 'sheet-title', lead });
+
+/** A day's date as a small leaf (weekday, day, month), as on the list of days: in front of the day's title. @param {Date} date */
+export const dateLeaf = (date) =>
+  html`<span class="head-leaf"><small>${fmt.weekday.format(date)}</small><b>${date.getDate()}</b><small>${fmt.month.format(date)}</small></span>`;
 
 /* ---------- weather ---------- */
 
@@ -264,7 +299,12 @@ function updatedText(own) {
     daysBetween(date, new Date()) === 0
       ? t('wx.atTime', { time: fmt.time.format(date) })
       : `${fmt.short.format(date)}, ${fmt.time.format(date)}`;
-  return t('wx.updated', { when }) + (weatherUnreachable() ? ` · ${t('wx.offline')}` : '');
+  // and where it is for, as latitude and longitude: "for loc 55.16, 67.19."
+  const place = weatherPlace(own);
+  const coord = place ? `${place.lat.toFixed(2)}, ${place.lon.toFixed(2)}` : '';
+  return (
+    t(coord ? 'wx.updatedFor' : 'wx.updated', { when, coord }) + (weatherUnreachable() ? ` · ${t('wx.offline')}` : '')
+  );
 }
 
 /**

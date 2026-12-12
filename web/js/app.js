@@ -5,7 +5,7 @@
  */
 import { loadArchive } from './admin/archive.js';
 import { discardDraft, isDirty, loadDraft } from './admin/draft.js';
-import { editScreen } from './admin/editor.js';
+import { editScreen, refreshEvent, restoreForm } from './admin/editor.js';
 import { startMap, stopMap } from './admin/map.js';
 import { pendingArchive, pendingEnc } from './admin/publish.js';
 import { tokenAlert, tokenExpiry } from './admin/token.js';
@@ -13,6 +13,7 @@ import { html, icon, mount } from './html.js';
 import { loadApp, pickLang, setLang, t, tr } from './i18n.js';
 import { state } from './state.js';
 import { forFamily, initTrip } from './trip.js';
+import { TAB_ICONS } from './ui/components.js';
 import { messageScreen, SCREENS } from './ui/screens.js';
 import { KEEP_AWAKE, listenPinch, renderSheet } from './ui/sheets.js';
 import { fitTextareas, keepAwake, stopSpeaking, store } from './util.js';
@@ -72,15 +73,11 @@ function showPage({ head, body }) {
 }
 
 /** @type {[Tab, string][]} tab and its icon */
-const TABS = [
-  ['today', 'sun'],
-  ['days', 'calendar'],
-  ['lists', 'check'],
-  ['phrases', 'chat'],
-  ['help', 'buoy'],
-];
+const TABS = /** @type {Tab[]} */ (['today', 'days', 'lists', 'phrases', 'help']).map(
+  (tab) => /** @type {[Tab, string]} */ ([tab, TAB_ICONS[tab]]),
+);
 /** @type {[Tab, string]} only for the admin password */
-const EDIT_TAB = ['edit', 'edit'];
+const EDIT_TAB = ['edit', TAB_ICONS.edit];
 
 /** Minute of the last render, to re-render Today when the clock moves on. */
 let lastStamp = '';
@@ -96,6 +93,10 @@ export function render() {
     // admin: a GitHub token that is about to expire is the first thing on Today and on the Edit tab's overview
     const alert = state.tab === 'today' || (state.tab === 'edit' && !state.edit.length) ? tokenAlert() : '';
     showPage(alert ? { head: screen.head, body: html`${alert}${screen.body}` } : screen);
+    if (state.tab === 'edit') {
+      restoreForm(); // an event's form that was left to make a ticket gets its text back
+      refreshEvent();
+    }
   } catch (error) {
     console.error(error);
     showError();
@@ -205,6 +206,19 @@ export function setTab(tab) {
 export function openEdit(editView) {
   state.edit.push(editView);
   pushNav();
+  render();
+  scrollToTop();
+}
+
+/**
+ * Close the open sheet and open an Edit screen in its place (a picker's "New place"). The sheet's history entry
+ * becomes the screen's, so one Back closes the screen, as it would after any other way of opening it.
+ * @param {EditView} editView
+ */
+export function openEditFromSheet(editView) {
+  state.sheets.pop();
+  showSheet();
+  state.edit.push(editView);
   render();
   scrollToTop();
 }

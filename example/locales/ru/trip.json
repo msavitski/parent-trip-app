@@ -14,7 +14,6 @@
   "place.galata": "Галатская башня",
 
   "when.dayTime": "День {day} · {time}",
-  "when.days": "Дни {from}–{to}",
   "ticket.flightOut": "Рейс в Стамбул",
   "ticket.flightBack": "Рейс домой",
   "ticket.museum": "Музейная карта",
@@ -67,8 +66,6 @@
   "ev.transfer": "Трансфер в аэропорт",
   "ev.flightHome": "Вылет домой",
 
-  "meet.lobbyAt": "В холле отеля в {time}",
-  "meet.lobbyBags": "В холле отеля с чемоданами",
 
   "help.mike.note": "Наш телефон. Есть в Viber и Telegram.",
   "help.lost.1": "Оставайтесь на месте. Не уходите нас искать.",

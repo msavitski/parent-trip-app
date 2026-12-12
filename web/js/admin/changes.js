@@ -124,7 +124,6 @@ function eventChanges(before, was, after, now) {
       e.icon,
       title(p, e),
       textIn(p, e.note, languagesOf(p)[0]),
-      textIn(p, e.meet, languagesOf(p)[0]),
       e.place ?? '',
       ticketsOf(e).join(','),
     ]);

@@ -9,8 +9,9 @@ import { locale, t, tr } from '../i18n.js';
 import { state } from '../state.js';
 import { canSpeak, currentTrip } from '../trip.js';
 import { formatMoney, mapUrl } from '../util.js';
-import { placeName, screen, sheetHeader } from './components.js';
+import { placeName, screen, sheetHeader, ticketWhen } from './components.js';
 import { mapSheet } from '../admin/map.js';
+import { pickIconSheet, pickPlaceSheet, pickTicketsSheet } from '../admin/pickers.js';
 
 /** @param {string} placeId */
 function taxi(placeId) {
@@ -19,7 +20,7 @@ function taxi(placeId) {
   const speechLang = state.settings.speechLang;
   const others = Object.entries(trip.places).filter(([id]) => id !== placeId);
   return screen(
-    sheetHeader(t('taxi.title')),
+    sheetHeader(t('taxi.title'), icon('car')),
     html`
       <p class="taxi-hint">${t('taxi.hint')}</p>
       <div class="taxi-card" lang="${speechLang}">
@@ -45,10 +46,10 @@ function tickets(only) {
     .filter(([id]) => !wanted || wanted.includes(id))
     .reverse();
   return screen(
-    sheetHeader(t('tickets.title')),
+    sheetHeader(t('tickets.title'), icon('ticket')),
     html`<ul class="tk-list">${all.map(
       ([id, tk]) => html`<li>
-      <button class="tk" type="button" data-action="ticket" data-arg="${id}">${icon('ticket')}<span class="tk-main"><b>${tr(tk.title)}</b><span>${tr(tk.when)}</span></span>${icon('chev', 'ic chev')}</button></li>`,
+      <button class="tk" type="button" data-action="ticket" data-arg="${id}">${icon('ticket')}<span class="tk-main"><b>${tr(tk.title)}</b><span>${ticketWhen(tk)}</span></span>${icon('chev', 'ic chev')}</button></li>`,
     )}</ul>`,
   );
 }
@@ -65,14 +66,14 @@ function ticket(ticketId) {
   zoom = MIN_ZOOM;
   // the code is optional (a ticket can be just a picture or a PDF)
   return screen(
-    sheetHeader(tr(tk.title)),
+    sheetHeader(tr(tk.title), icon('ticket')),
     html`<div class="ticket">
       ${
         tk.image
           ? html`<div class="ticket-view" id="ticket-view"><div class="ticket-pan"><img class="ticket-img" src="${tk.image}" alt="${tr(tk.title)}"></div></div>`
           : ''
       }
-      <p class="ticket-when">${tr(tk.when)}</p>
+      ${ticketWhen(tk) ? html`<p class="ticket-when">${ticketWhen(tk)}</p>` : ''}
       ${tk.code ? html`<p class="label">${t('ticket.code')}</p><p class="ticket-code">${tk.code}</p>` : ''}
       ${tk.details?.length ? html`<ul class="ticket-details">${tk.details.map((d) => html`<li>${tr(d)}</li>`)}</ul>` : ''}
       <p class="ticket-hint">${icon('sun')}<span>${t('ticket.brightness')}</span></p></div>
@@ -170,7 +171,7 @@ export function listenPinch(sheet) {
 function money() {
   const m = currentTrip().money;
   return screen(
-    sheetHeader(t('money.title')),
+    sheetHeader(t('money.title'), icon('coins')),
     html`<div class="money">
       ${moneySide('local', m.local, m.quick.local)}${moneySide('home', m.home, m.quick.home)}
       <p class="muted small">${t('money.rate', { home: formatMoney(1, m.home, 0, locale), rate: m.rate, local: m.local.symbol })}</p></div>`,
@@ -192,7 +193,7 @@ const moneySide = (side, currency, quick) => html`<div class="money-side">
 function phrase(index) {
   const p = currentTrip().phrases[index];
   return screen(
-    sheetHeader(t('phrases.title')),
+    sheetHeader(t('phrases.title'), icon('chat')),
     html`<div class="show">
       <p class="label">${t('phrases.showPerson')}</p>
       <p class="show-local" lang="${state.settings.speechLang}">${p.local}</p>
@@ -220,6 +221,12 @@ export function renderSheet(sheet) {
       return phrase(Number(sheet.arg));
     case 'map':
       return mapSheet();
+    case 'pick-icon':
+      return pickIconSheet();
+    case 'pick-place':
+      return pickPlaceSheet();
+    case 'pick-tickets':
+      return pickTicketsSheet();
   }
 }
 

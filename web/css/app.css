@@ -184,6 +184,47 @@ a {
   color: var(--muted);
 }
 
+/* the title's line: what the screen is (a tab's icon, a day's date, an event's or a ticket's icon), in the title's
+   colour and as tall as the title, then the title. The trip's name above and the subtitle below start on the same
+   left edge as the icon. */
+.head-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.head-title .big {
+  flex: 1;
+  min-width: 0;
+}
+.head-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: inherit;
+}
+.head-ic .ic {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+/* a day's date, as small as the title's line: the day's number, the month under it */
+.head-leaf {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+.head-leaf small:first-child {
+  display: none;
+}
+.head-leaf b {
+  font: 700 1.25rem/1 var(--f-mono);
+}
+.head-leaf small {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 /* The header of a screen: Back, the title and an action (Save) in one row. Same on every page, sheet and editor screen. */
 .head {
   padding-block: 12px 10px;
@@ -222,6 +263,13 @@ a {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  overflow-wrap: anywhere;
+}
+/* the title: one line, from the start (a long one ends in "…") */
+.head .big {
+  -webkit-line-clamp: 1;
+  margin: 0;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 .head .form-err {
@@ -429,6 +477,13 @@ a {
   border-radius: var(--radius);
   background: var(--accent-soft);
 }
+.note--warn {
+  background: var(--danger-soft, var(--accent-soft));
+  color: var(--danger-ink, inherit);
+}
+.note--warn .ic {
+  color: var(--danger);
+}
 .note .ic {
   margin-top: 2px;
   color: var(--accent);
@@ -452,22 +507,22 @@ a {
 /* login */
 .login {
   display: grid;
+  /* one column exactly as wide as the screen: without this it grew to fit the password field (a 24px input and the
+     eye button, 400px), and a phone narrower than that scrolled sideways and showed the page zoomed out */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   width: 100%;
   max-width: 26rem;
   margin-inline: auto;
   padding-top: 4vh;
 }
-.login-lang {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  color: var(--muted);
+.login > * {
+  min-width: 0;
 }
-.login-lang .chip {
-  min-height: 2.5rem;
-  padding: 4px 12px;
+.login-lang {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
 }
 .login-badge {
   display: grid;
@@ -494,6 +549,8 @@ a {
 }
 .pw input {
   flex: 1;
+  /* an input is about 20 characters wide until told otherwise, which made the row wider than a narrow screen */
+  width: 0;
   min-width: 0;
   padding: 12px 16px;
   border: 0;
@@ -502,6 +559,11 @@ a {
   color: var(--ink);
   font: 700 1.5rem/1.2 var(--f-mono);
   letter-spacing: 0.04em;
+}
+/* the browser's own show-password eye (Edge, and Chrome on Windows) would be a second one next to ours */
+.pw input::-ms-reveal,
+.pw input::-ms-clear {
+  display: none;
 }
 .pw-eye {
   flex: none;
@@ -988,32 +1050,188 @@ a {
   margin-top: 6px;
 }
 
-/* help */
-.sos {
+/* help: two calls in a row, what to do if we get separated, the hotel, insurance and consulate in a row, then the
+   app's settings apart */
+.call-row {
   display: grid;
-  gap: 6px;
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--danger-ink);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
 }
-.sos-label {
-  font-size: 0.9375rem;
+.call-row--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.call-us {
+  display: grid;
+  gap: 10px;
+}
+/* a tile that calls: the whole tile is the button */
+.call-tile {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.call-tile:active {
+  transform: scale(0.98);
+}
+.call-label {
+  font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--muted);
 }
-.sos-num {
-  display: inline-flex;
+.call-name {
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+.call-sub {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+.call-num {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  justify-self: start;
-  font: 700 3.5rem/1 var(--f-mono);
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--accent);
+  font: 700 1rem var(--f-mono);
+}
+.call-num .ic {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.call-tile--sos {
+  border-color: var(--danger);
+  background: var(--danger);
   color: var(--danger-ink);
+}
+.call-tile--sos .call-label,
+.call-tile--sos .call-sub {
+  color: var(--danger-ink);
+}
+.call-tile--us {
+  border-color: var(--accent);
+}
+/* the number to tap: a filled pill, on both call tiles (white on the red one, big) */
+.call-num--pill {
   text-decoration: none;
 }
-.sos-num .ic {
-  width: 2.5rem;
-  height: 2.5rem;
+.call-tile--sos .call-num {
+  justify-content: center;
+  margin-top: auto;
+  padding: 10px 8px;
+  border-radius: 999px;
+  background: var(--danger-ink);
+  color: var(--danger);
+  font-size: 1.75rem;
+}
+.call-tile--sos .call-num .ic {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.call-num--pill,
+.call-tile--us .call-num {
+  justify-content: center;
+  padding: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lost,
+.hotel-card,
+.settings {
+  display: grid;
+  gap: 10px;
+}
+:is(.lost, .hotel-card, .settings) > h2 {
+  margin: 0;
+}
+.lost .steps {
+  gap: 8px;
+}
+/* a phrase named in a step: part of the sentence (it wraps with it), tinted, with a full-screen icon; tap it to show
+   the phrase full screen */
+.phrase-link {
+  display: inline;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.phrase-link .ic {
+  width: 1em;
+  height: 1em;
+  margin-right: 4px;
+  vertical-align: -0.125em;
+}
+/* the hotel: its name and address, then round buttons (taxi card, map, call) at the end of the same row */
+.hotel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hotel-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.hotel-text b {
+  font-size: 1.125rem;
+}
+.hotel-text span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hotel-acts {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+/* settings: one card, its title inside; a row each: what it is (and a line on it), its control at the end */
+.settings {
+  margin-top: 8px;
+}
+.set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.set-text {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 2px;
+}
+.set-row .text-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .person {
   display: flex;
@@ -1500,25 +1718,25 @@ a {
 .field .btn {
   justify-self: start;
 }
-/* every field says whether it has to be filled in */
+/* after a label: a red "Required" or a quiet "Optional", both small chips */
 .flag {
   display: inline-block;
   margin-left: 8px;
-  padding: 0 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
   border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: none;
   vertical-align: 0.1em;
 }
 .flag--req {
+  border-color: var(--danger);
   background: var(--danger);
   color: var(--danger-ink);
-}
-.flag--opt {
-  border: 1px solid var(--line);
-  color: var(--muted);
 }
 .field input[aria-invalid='true'],
 .field textarea[aria-invalid='true'] {
@@ -1633,6 +1851,56 @@ a {
 .eye:active {
   transform: scale(0.95);
 }
+/* the day's eye in its form: the eye and what it means ("Family sees it"), drawn like the eye of the list of days; a
+   checkbox in it (ticked: hidden) keeps the value. Hidden: the crossed-out eye, grey, dashed. */
+.eye-toggle {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  width: auto;
+  height: 3.5rem;
+  padding: 0 14px 0 12px;
+  border-width: 2px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.eye-toggle .ic {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.eye-toggle .eye-off,
+.eye-toggle:has(input:checked) .eye-on {
+  display: none;
+}
+.eye-toggle:has(input:checked) .eye-off {
+  display: block;
+}
+.eye-toggle:has(input:checked) {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+.eye-toggle:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+/* the day's date (as wide as a date needs) and its eye, which takes the rest of the row */
+.day-when {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.day-when > .field:first-child {
+  flex: 0 1 11.5rem;
+  min-width: 0;
+}
+.day-when > .field:last-child {
+  flex: 1;
+  min-width: 0;
+}
 /* A section of the Edit tab: one card, the heading is the button that folds it */
 .fold {
   display: block;
@@ -1744,6 +2012,11 @@ a {
 .fold--list .eye[aria-pressed='false'] {
   border-style: solid;
 }
+/* a tap tints it instead of shrinking it: shrunk, its dividing line would move */
+.fold--list .eye:active {
+  transform: none;
+  background: var(--bg);
+}
 .edit-add {
   display: flex;
   align-items: center;
@@ -1760,17 +2033,22 @@ a {
   text-align: left;
   cursor: pointer;
 }
-/* an empty list has no height: the heading's own line above is the divider, so the Add row has none of its own */
-.edit-list:empty + .edit-add {
+/* an empty list has no height: the heading's own line above is the divider, so the Add row has none of its own
+   (and the note's own bottom line is the divider of a row under a note) */
+.edit-list:empty + .edit-add,
+.fold-note + .edit-add {
   border-top: 0;
 }
 .edit-add:active {
   background: var(--bg);
 }
-/* a Delete button is as wide as its text, in a card (a grid) and on the page (a column) alike */
+/* Delete: red words under the form, centred and away from Save; as wide as its text in a card (a grid) and on the
+   page (a column) alike. It asks again before deleting. */
 .edit-del {
-  justify-self: start;
-  align-self: flex-start;
+  justify-self: center;
+  align-self: center;
+  border-color: transparent;
+  color: var(--danger);
 }
 .field-check {
   display: flex;
@@ -1781,6 +2059,476 @@ a {
   cursor: pointer;
 }
 .field-check input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+/* ---- the event form: Type and Time as two small cards side by side, the Event details card (title, note, the
+   language switch in its heading), then Place and Tickets: a title each, over a row that opens a list ---- */
+.form--event {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.ev-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.ev-mini {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+}
+/* Type: the icon on its tile, its name and a chevron, in a box like an input's, so it reads as something to tap */
+.ev-type {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 6px 10px 6px 6px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ev-type:active,
+.ev-type:focus-visible {
+  border-color: var(--accent);
+}
+.ev-type-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ev-type-tile .ic {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.ev-type-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ev-type-chev {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--muted);
+}
+/* A date or a time: its icon, the value, then a chevron, or the Clear button once an optional one is filled. The
+   whole box opens the phone's picker (the browser's own indicator is stretched over it, invisible). The input is
+   stripped of the look every form box gets (.field input), which would otherwise draw a second box inside this one. */
+.time-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 3.5rem;
+  padding: 0 8px 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.time-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.time-clock {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
+}
+.time-box input,
+.field .time-box input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: 700 1.125rem var(--f-text);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.time-box--date input,
+.field .time-box--date input {
+  font-size: 1rem;
+}
+.time-box input:focus,
+.field .time-box input:focus {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+/* the value sits at the start and gets no padding of its own (phones centre it and pad it otherwise) */
+.time-box input::-webkit-datetime-edit,
+.time-box input::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+.time-box input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: start;
+}
+.time-box input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.time-chev {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--muted);
+}
+/* Clear: a round button at the box's end, above the picker's invisible indicator, so a tap on it clears instead of
+   opening the picker. Shown once an optional box holds something, in place of the chevron. */
+.box-clear {
+  position: relative;
+  z-index: 1;
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+}
+.box-clear .ic {
+  width: 1rem;
+  height: 1rem;
+}
+.time-box.is-filled .box-clear {
+  display: grid;
+}
+.time-box.is-filled:has(.box-clear) .time-chev {
+  display: none;
+}
+/* under a heading with the language switch: what the switch does */
+.lang-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.lang-hint .ic {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+/* Event details: its heading and the language switch on one row, then the title and the note */
+.ev-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.ev-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ev-card-head h2 {
+  margin: 0;
+}
+.ev-title input {
+  min-height: 3.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+/* the language switch: a globe, then EN | RU as buttons in a bordered pill; the chosen one is filled. A red dot: that
+   language's title is still empty. */
+.lang-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 3px 3px 10px;
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+}
+.lang-globe {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 4px;
+  color: var(--accent);
+}
+.lang-switch button {
+  position: relative;
+  min-width: 3rem;
+  height: 2.5rem;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--accent);
+  font: 800 0.9375rem var(--f-text);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.lang-switch button:not([aria-pressed='true']):active {
+  background: var(--accent-soft);
+}
+.lang-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lang-switch button.is-empty::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+/* Place, Tickets, When, the image: a card with its title inside, then its fields or a row that opens a list */
+.ev-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+}
+.ev-box h2 {
+  margin: 0;
+}
+.ev-box .field-hint {
+  margin: 0;
+}
+/* two fields side by side: the ticket's date and time */
+/* the ticket's date and time: side by side when both fit (a date needs about 11.5rem), else the time under the date */
+.ev-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ev-pair > .field {
+  flex: 2 1 8rem;
+}
+.ev-pair > .field:first-child {
+  flex: 3 1 11.5rem;
+}
+/* two equal fields side by side: a day's latitude and longitude */
+.ev-pair--even > .field,
+.ev-pair--even > .field:first-child {
+  flex: 1 1 7rem;
+}
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 12px 14px;
+  color: var(--ink);
+  font: inherit;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: start;
+  cursor: pointer;
+}
+.link-row:active,
+.link-row:focus-visible {
+  border-color: var(--accent);
+}
+.lr-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.lr-tile .ic {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.lr-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.lr-main small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lr-main b {
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+.lr-none {
+  color: var(--muted);
+  font-weight: 400;
+}
+.lr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lr-tag {
+  max-width: 100%;
+  padding: 3px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-row > .chev {
+  flex: none;
+  color: var(--muted);
+}
+/* the ticket's image: dimmed while a file is read */
+.fold:has(#f-image:disabled) .link-row {
+  opacity: 0.6;
+}
+.ev-mini .field-hint {
+  margin: 0;
+}
+/* the picker sheets (icon, place, tickets) */
+.pick-q {
+  width: 100%;
+  min-height: 3rem;
+  margin-bottom: 12px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.pick-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pick-icon {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 6rem;
+  padding: 12px 6px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.pick-icon .ic {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--accent);
+}
+.pick-icon[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.pick-icon[aria-pressed='true'] .ic {
+  color: inherit;
+}
+.pick-list {
+  display: grid;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: clip;
+}
+.pick-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.pick-row > .ic {
+  flex: none;
+  color: var(--accent);
+}
+.pick-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pick-main small {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.pick-check {
+  visibility: hidden;
+}
+.pick-row[aria-pressed='true'] .pick-check {
+  visibility: visible;
+}
+.pick-row--check input {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
@@ -1973,13 +2721,10 @@ a {
   font: 700 1.25rem var(--f-mono);
 }
 
-/* A short screen (a phone turned sideways): the header and the tab bar stay pinned, so they get smaller instead of
-   leaving the page almost nothing. The title is one line, the trip's name above it goes, the tabs put their label
-   beside the icon. */
+/* A short screen: the header stays pinned, so it gets smaller instead of leaving the page almost nothing. The title
+   is one line and the trip's name above it goes. A phone turned sideways is short, and so is a phone with its keyboard
+   open (the page shrinks to what the keyboard leaves), so this must not assume anything about the width. */
 @media (max-height: 32rem) {
-  :root {
-    --tabbar: 3.25rem;
-  }
   .eyebrow {
     display: none;
   }
@@ -1999,6 +2744,26 @@ a {
     width: 2.5rem;
     height: 2.5rem;
   }
+  /* the login form is about 500px tall: tighter, so a small phone scrolls it less */
+  .login {
+    gap: 8px;
+    padding-top: 0;
+  }
+  .login-badge {
+    width: 3rem;
+    height: 3rem;
+  }
+  .login-badge .ic {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+/* Short and wide (a phone turned sideways, not one with its keyboard open: that is narrow): the tab bar is a row too,
+   each label beside its icon. Six tabs (the admin's) need about 40rem for that, or the labels run into the icons. */
+@media (max-height: 32rem) and (min-width: 40rem) {
+  :root {
+    --tabbar: 3.25rem;
+  }
   .tab {
     flex-direction: row;
     gap: 6px;
@@ -2011,4 +2776,8 @@ a {
   .tab-dot {
     top: 4px;
   }
+}
+
+.lr-main small .flag {
+  margin-inline-start: 8px;
 }

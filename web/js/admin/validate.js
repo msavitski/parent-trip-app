@@ -11,23 +11,7 @@ import { forFamily, initTrip, ticketsOf } from '../trip.js';
 import { SCREENS } from '../ui/screens.js';
 import { renderSheet } from '../ui/sheets.js';
 import { languagesOf, refKey, refVars, textRefs } from './draft.js';
-
-/** Event icons the app draws (same list as tools/…/model.py EVENT_ICONS). */
-export const EVENT_ICONS = [
-  'plane',
-  'car',
-  'train',
-  'bus',
-  'bed',
-  'food',
-  'coffee',
-  'landmark',
-  'ship',
-  'bag',
-  'walk',
-  'moon',
-  'suitcase',
-];
+import { EVENT_ICONS } from './icons.js';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -89,6 +73,7 @@ export function validate(payload) {
   for (const [id, ticket] of Object.entries(tickets)) {
     if (ticket.image && !payload.images?.[ticket.image])
       add(`tickets.${id}.image`, 'edit.err.image', { value: ticket.image });
+    // when it is for (date, time, last day, words): all optional, with no conditions between them
   }
 
   // every text exists in every language, and gets values for its {placeholders}
